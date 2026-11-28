@@ -4,6 +4,10 @@
 
 English summary: A zero-dependency, single-file flowchart editor that runs directly in a modern browser and can be published with GitHub Pages.
 
+![流程图编辑器界面预览](assets/flowchart-editor-preview.png)
+
+截图展示了流程节点、正交连线、主题颜色、化学式下标和右侧属性编辑面板。
+
 ## 在线使用
 
 仓库启用 GitHub Pages 后，访问：
@@ -83,6 +87,8 @@ https://<你的用户名>.github.io/<仓库名>/
 ```text
 flowchart-editor/
 ├── index.html          # 应用主体：HTML、CSS 和 JavaScript 全部内嵌
+├── assets/
+│   └── flowchart-editor-preview.png  # GitHub README 界面预览图
 ├── LICENSE             # MIT 许可证
 ├── CONTRIBUTING.md     # 贡献说明
 ├── SECURITY.md         # 安全与隐私说明
