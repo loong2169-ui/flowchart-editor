@@ -1,0 +1,18 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local backups and exports
+*.bak
+*.tmp
+*.log
+流程图*.png
+流程图*.pdf
+

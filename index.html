@@ -1,0 +1,5244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>流程图编辑器</title>
+  <style>
+    :root {
+      --bg: #f2f2f2;
+      --panel: #ffffff;
+      --line: #d9d9d9;
+      --text: #1f2933;
+      --muted: #64748b;
+      --accent: #6fa4c8;
+      --accent-dark: #4c83a9;
+      --danger: #dc2626;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --nav: #343b4d;
+      --brand: #ff777c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    .number {
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      height: 100vh;
+      min-height: 640px;
+      min-width: 1180px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+      justify-content: stretch;
+      gap: 0;
+      padding: 0;
+      background: var(--nav);
+      border-bottom: 0;
+      min-height: 60px;
+      height: auto;
+      color: #fff;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      min-width: 0;
+      height: 60px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      height: 60px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      background: var(--brand);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: #d8dde8;
+      font-size: 14px;
+      padding: 0 20px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .top-menu {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 60px;
+      margin-left: auto;
+      padding: 0 12px;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      min-width: 0;
+      padding: 10px 12px;
+      background: #eeeeee;
+      border-bottom: 1px solid #d5d5d5;
+      color: #263445;
+      grid-column: 1 / -1;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    .tool-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      border-right: 1px solid #d2d2d2;
+      flex: 0 0 auto;
+    }
+
+    .top-menu .tool-group {
+      border-right-color: rgba(255, 255, 255, .18);
+    }
+
+    .tool-group:first-child {
+      padding-left: 0;
+    }
+
+    .tool-group:last-child {
+      border-right: 0;
+      padding-right: 0;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #2f4053;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color .15s, background .15s, color .15s;
+      white-space: nowrap;
+    }
+
+    .toolbar select,
+    .top-menu select {
+      width: 116px;
+      height: 34px;
+      padding: 0 8px;
+      flex: 0 0 116px;
+      color: #1f2933;
+      background: #fff;
+      border: 1px solid rgba(255, 255, 255, .35);
+      border-radius: 5px;
+    }
+
+    .toolbar input[type="color"],
+    .top-menu input[type="color"] {
+      width: 42px;
+      height: 34px;
+      padding: 3px;
+      flex: 0 0 42px;
+      background: #fff;
+      border: 1px solid rgba(255, 255, 255, .35);
+      border-radius: 5px;
+    }
+
+    .btn:hover {
+      border-color: #c9c9c9;
+      background: #fff;
+    }
+
+    .top-menu .btn {
+      color: #f8fafc;
+    }
+
+    .top-menu .btn:hover {
+      border-color: rgba(255, 255, 255, .32);
+      background: rgba(255, 255, 255, .12);
+    }
+
+    .btn.primary {
+      color: #fff;
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .btn.primary:hover {
+      border-color: var(--accent-dark);
+      background: var(--accent-dark);
+    }
+
+    .btn.active {
+      color: #fff;
+      border-color: var(--accent-dark);
+      background: var(--accent-dark);
+    }
+
+    .btn:disabled {
+      opacity: .42;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn.danger {
+      color: var(--danger);
+    }
+
+    .top-menu .btn.danger {
+      color: #ffb4b4;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      min-height: 0;
+      border-top: 1px solid #d2d2d2;
+      min-width: 1180px;
+    }
+
+    .stage-wrap {
+      position: relative;
+      overflow: auto;
+      padding: 0;
+      background: #f7f7f7;
+    }
+
+    .stage-viewport {
+      width: 3200px;
+      height: 1900px;
+      transform-origin: 0 0;
+    }
+
+    .stage {
+      position: relative;
+      width: 3200px;
+      height: 1900px;
+      min-width: 100%;
+      min-height: 100%;
+      background-color: #fff;
+      background-image:
+        linear-gradient(#eef2f7 1px, transparent 1px),
+        linear-gradient(90deg, #eef2f7 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 0;
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    .stage.bg-plain {
+      background-image: none;
+    }
+
+    .stage.bg-transparent {
+      background-color: transparent;
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-size: 20px 20px;
+    }
+
+    .links {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .link {
+      stroke: #475569;
+      stroke-width: 2.2;
+      fill: none;
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+
+    .link.selected {
+      filter: drop-shadow(0 0 3px rgba(37, 99, 235, .45));
+    }
+
+    .node {
+      position: absolute;
+      z-index: 2;
+      min-width: 80px;
+      min-height: 44px;
+      border: 2px solid rgba(15, 23, 42, .3);
+      border-radius: 8px;
+      box-shadow: 0 5px 16px rgba(15, 23, 42, .12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .node:active {
+      cursor: grabbing;
+    }
+
+    .node.selected {
+      outline: 3px solid rgba(37, 99, 235, .28);
+      border-color: var(--accent);
+    }
+
+    .node.connect-source {
+      outline: 3px solid rgba(22, 163, 74, .35);
+    }
+
+    .node-text {
+      width: 100%;
+      text-align: center;
+      line-height: 1.35;
+      word-break: break-word;
+      font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    .node-editor {
+      position: absolute;
+      inset: 6px;
+      z-index: 3;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
+      min-height: 0;
+      padding: 6px;
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, .96);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+      line-height: 1.35;
+      resize: none;
+      outline: none;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-align: center;
+    }
+
+    .node-inline-toolbar {
+      position: absolute;
+      top: -38px;
+      left: 50%;
+      z-index: 5;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, .16);
+    }
+
+    .node-inline-toolbar .btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 8px;
+      font-weight: 700;
+    }
+
+    .node-text sub,
+    .node-text sup,
+    .preview sub,
+    .preview sup {
+      font-family: "Times New Roman", Times, serif;
+      line-height: 0;
+    }
+
+    .resize-handle {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: var(--accent);
+      display: none;
+    }
+
+    .resize-handle.n { top: -7px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+    .resize-handle.s { bottom: -7px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+    .resize-handle.e { right: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+    .resize-handle.w { left: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+    .resize-handle.nw { left: -7px; top: -7px; cursor: nwse-resize; }
+    .resize-handle.ne { right: -7px; top: -7px; cursor: nesw-resize; }
+    .resize-handle.sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
+    .resize-handle.se { right: -7px; bottom: -7px; cursor: nwse-resize; }
+
+    .node.selected .resize-handle {
+      display: block;
+    }
+
+    .rotate-handle {
+      position: absolute;
+      top: -34px;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #0f766e;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .25);
+      cursor: grab;
+      display: none;
+      transform: translateX(-50%);
+    }
+
+    .rotate-handle::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 17px;
+      width: 1px;
+      height: 16px;
+      background: rgba(15, 118, 110, .7);
+      transform: translateX(-50%);
+    }
+
+    .node.selected .rotate-handle {
+      display: block;
+    }
+
+    .node.text-node {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .node.text-node.selected {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, .72);
+    }
+
+    .node.image-node {
+      padding: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .node.image-node .node-text {
+      display: none;
+    }
+
+    .node-image {
+      width: 100%;
+      height: 100%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .node.image-node .node-image {
+      display: flex;
+    }
+
+    .node-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: inherit;
+    }
+
+    .align-guide {
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+      background: #ef4444;
+      display: none;
+    }
+
+    .align-guide.vertical {
+      top: 0;
+      width: 1px;
+      height: 100%;
+    }
+
+    .align-guide.horizontal {
+      left: 0;
+      width: 100%;
+      height: 1px;
+    }
+
+    .link-handle {
+      position: absolute;
+      z-index: 6;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .25);
+      cursor: grab;
+      display: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .link-handle.end {
+      background: #dc2626;
+    }
+
+    .link-control-point {
+      position: absolute;
+      z-index: 6;
+      width: 12px;
+      height: 12px;
+      border: 2px solid #fff;
+      border-radius: 3px;
+      background: #f59e0b;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .25);
+      cursor: move;
+      display: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .prop-field[hidden] {
+      display: none;
+    }
+
+    .side {
+      overflow: auto;
+      border-left: 1px solid var(--line);
+      border-bottom: 0;
+      background: var(--panel);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .side .section:nth-child(1) { order: 1; }
+    .side .section:nth-child(2) { order: 2; }
+    .side .section:nth-child(3) { order: 3; }
+
+    .section {
+      min-width: 0;
+      padding: 0 0 14px;
+      margin-bottom: 14px;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child {
+      border-bottom: 0;
+      margin-bottom: 0;
+    }
+
+    .section h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    input[type="number"],
+    input[type="color"],
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input[type="number"],
+    select {
+      height: 34px;
+      padding: 0 9px;
+    }
+
+    input[type="color"] {
+      height: 34px;
+      padding: 3px;
+    }
+
+    textarea {
+      min-height: 90px;
+      padding: 9px;
+      resize: vertical;
+      line-height: 1.45;
+      font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+    }
+
+    .formula-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .flow-input {
+      min-height: 128px;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      padding: 0 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      color: #334155;
+      background: #f8fafc;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .top-menu .mode-pill {
+      border-color: rgba(255, 255, 255, .25);
+      color: #e5e7eb;
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .zoom-pill {
+      min-width: 58px;
+      text-align: center;
+      justify-content: center;
+    }
+
+    .preview {
+      min-height: 44px;
+      border: 1px dashed #b7c2d2;
+      border-radius: 6px;
+      padding: 10px;
+      line-height: 1.4;
+      background: #f8fafc;
+      word-break: break-word;
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .tool-group {
+        padding: 0 6px;
+      }
+    }
+
+    /* Safe UX additions: visual polish and helper overlays only. */
+    .btn {
+      box-shadow: 0 0 0 rgba(15, 23, 42, 0);
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, .08);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 3px solid rgba(111, 164, 200, .32);
+      outline-offset: 2px;
+    }
+
+    .node {
+      transition: box-shadow .16s ease, outline-color .16s ease, border-color .16s ease;
+    }
+
+    .node:hover {
+      box-shadow: 0 10px 24px rgba(15, 23, 42, .16);
+    }
+
+    .node.selected {
+      outline: 3px solid rgba(37, 99, 235, .38);
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, .08), 0 12px 28px rgba(15, 23, 42, .18);
+    }
+
+    .node.ux-magnet {
+      outline: 3px solid rgba(20, 184, 166, .28);
+      box-shadow: 0 0 0 6px rgba(20, 184, 166, .08), 0 10px 24px rgba(15, 23, 42, .16);
+    }
+
+    .side {
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .section {
+      padding-bottom: 16px;
+      margin-bottom: 4px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .stage-wrap::after {
+      content: '';
+      position: sticky;
+      left: 0;
+      bottom: 0;
+      display: block;
+      height: 1px;
+      pointer-events: none;
+      box-shadow: inset 0 -16px 24px -24px rgba(15, 23, 42, .35);
+    }
+
+    .ux-empty-guide {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      z-index: 4;
+      width: min(380px, calc(100vw - 48px));
+      padding: 18px 20px;
+      border: 1px dashed rgba(100, 116, 139, .45);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .88);
+      color: #475569;
+      text-align: center;
+      line-height: 1.7;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, .08);
+    }
+
+    .ux-empty-guide strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #1f2933;
+      font-size: 15px;
+    }
+
+    .ux-toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 1000;
+      max-width: 320px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(31, 41, 51, .94);
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.45;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, .22);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .16s ease, transform .16s ease;
+      pointer-events: none;
+    }
+
+    .ux-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ux-tooltip {
+      position: fixed;
+      z-index: 1001;
+      max-width: 260px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, .95);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, .2);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity .12s ease, transform .12s ease;
+      pointer-events: none;
+    }
+
+    .ux-tooltip.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ux-context-menu {
+      position: fixed;
+      z-index: 1002;
+      min-width: 148px;
+      padding: 6px;
+      border: 1px solid rgba(148, 163, 184, .35);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, .18);
+      display: none;
+    }
+
+    .ux-context-menu.open {
+      display: block;
+    }
+
+    .ux-context-menu button {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #1f2933;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .ux-context-menu button:hover {
+      background: #eef6fb;
+    }
+
+    .ux-context-menu button.danger {
+      color: #dc2626;
+    }
+
+    .ux-context-menu button:disabled {
+      color: #94a3b8;
+      cursor: not-allowed;
+      background: transparent;
+    }
+
+    .ux-select-box {
+      position: absolute;
+      z-index: 7;
+      border: 1px solid rgba(37, 99, 235, .75);
+      background: rgba(37, 99, 235, .10);
+      pointer-events: none;
+      display: none;
+    }
+
+    .ux-key-help {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      z-index: 1000;
+      width: min(360px, calc(100vw - 36px));
+      padding: 14px;
+      border: 1px solid rgba(148, 163, 184, .35);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .96);
+      box-shadow: 0 16px 42px rgba(15, 23, 42, .18);
+      color: #334155;
+      display: none;
+    }
+
+    .ux-key-help.open {
+      display: block;
+    }
+
+    .ux-key-help h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+
+    .ux-key-help dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 7px 12px;
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .ux-key-help dt {
+      padding: 2px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #f8fafc;
+      color: #1f2933;
+      white-space: nowrap;
+    }
+
+    .ux-align-line {
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+      background: rgba(20, 184, 166, .86);
+      display: none;
+    }
+
+    .ux-align-line.vertical {
+      top: 0;
+      width: 1px;
+      height: 100%;
+    }
+
+    .ux-align-line.horizontal {
+      left: 0;
+      width: 100%;
+      height: 1px;
+    }
+
+    .ux-hidden-batch {
+      display: none;
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        min-width: 0;
+      }
+
+      .main {
+        grid-template-columns: 1fr;
+        min-width: 0;
+      }
+
+      .side {
+        max-height: 38vh;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .brand {
+        flex-wrap: wrap;
+        height: auto;
+      }
+
+      .brand h1 {
+        flex: 0 0 auto;
+      }
+
+      .brand span {
+        flex: 1 1 260px;
+      }
+
+      .top-menu {
+        width: 100%;
+        margin-left: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .toolbar {
+        gap: 6px;
+        padding: 8px;
+      }
+
+      .tool-group {
+        gap: 5px;
+      }
+
+      .btn {
+        padding: 0 8px;
+      }
+
+      .side {
+        padding: 12px;
+      }
+    }
+    .template-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .template-modal-overlay[hidden] { display: none; }
+    .template-modal {
+      background: #fff;
+      border-radius: 10px;
+      padding: 24px;
+      width: 520px;
+      max-width: 90vw;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    .template-modal h2 {
+      margin: 0 0 16px;
+      font-size: 18px;
+      color: #1f2933;
+    }
+    .template-modal .close-btn {
+      float: right;
+      border: 0;
+      background: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: #64748b;
+      padding: 0 4px;
+    }
+    .template-modal .close-btn:hover { color: #1f2933; }
+    .template-modal input[type="text"] {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #d2d2d2;
+      border-radius: 5px;
+      font-size: 14px;
+      box-sizing: border-box;
+      margin-bottom: 12px;
+    }
+    .template-modal input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .template-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+    .template-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: 1px solid #e8e8e8;
+      border-radius: 5px;
+      margin-bottom: 6px;
+      background: #fafafa;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .template-list li:hover { background: #eef3f8; }
+    .template-list li .tmpl-name {
+      font-weight: 600;
+      font-size: 14px;
+      color: #1f2933;
+    }
+    .template-list li .tmpl-time {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-left: 12px;
+    }
+    .template-list li .tmpl-actions button {
+      border: 0;
+      background: none;
+      cursor: pointer;
+      color: #64748b;
+      padding: 4px 8px;
+      font-size: 13px;
+      border-radius: 3px;
+    }
+    .template-list li .tmpl-actions button:hover { background: #e2e8f0; }
+    .template-list li .tmpl-actions button.danger { color: var(--danger); }
+    .template-list li .tmpl-actions button.danger:hover { background: #fee2e2; }
+    .template-empty {
+      text-align: center;
+      padding: 32px 0;
+      color: #94a3b8;
+    }
+    .template-modal .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .template-modal .modal-actions .btn { height: 36px; }
+
+    body.presentation-mode {
+      overflow: hidden;
+      background: #0b1220;
+    }
+
+    body.presentation-mode .topbar,
+    body.presentation-mode .side {
+      display: none;
+    }
+
+    body.presentation-mode .app,
+    body.presentation-mode .main {
+      display: block;
+      height: 100vh;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    body.presentation-mode .stage-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      border: 0;
+      background: #0b1220;
+      overflow: auto;
+    }
+
+    body.presentation-mode .stage-viewport {
+      transform-origin: 0 0;
+    }
+
+    body.presentation-mode .stage {
+      box-shadow: none;
+    }
+
+    .presentation-controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 8px;
+      background: rgba(15, 23, 42, .78);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+      backdrop-filter: blur(8px);
+    }
+
+    body.presentation-mode .presentation-controls {
+      display: flex;
+    }
+
+    .presentation-controls .btn {
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, .22);
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .presentation-controls .btn.active {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, .92);
+    }
+
+    .laser-dot {
+      position: fixed;
+      z-index: 1190;
+      left: -100px;
+      top: -100px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      pointer-events: none;
+      display: none;
+      background: rgba(255, 28, 28, .95);
+      box-shadow:
+        0 0 0 8px rgba(255, 28, 28, .18),
+        0 0 28px 12px rgba(255, 28, 28, .42);
+      transform: translate(-50%, -50%);
+    }
+
+    body.laser-enabled .laser-dot {
+      display: block;
+    }
+
+    .laser-trail {
+      position: fixed;
+      z-index: 1189;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: rgba(255, 28, 28, .5);
+      transform: translate(-50%, -50%);
+      animation: laserTrailFade .65s ease-out forwards;
+    }
+
+    @keyframes laserTrailFade {
+      from {
+        opacity: .8;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      to {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.4);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>流程图编辑器</h1>
+        <span>汉字默认微软雅黑，数字默认 Times New Roman</span>
+        <div class="top-menu">
+          <div class="tool-group" aria-label="样式">
+            <span class="mode-pill">线条</span>
+            <input type="color" id="lineColor" value="#475569" title="箭头颜色">
+            <select id="lineStyle" title="线型">
+              <option value="solid">实线</option>
+              <option value="dashed">虚线</option>
+              <option value="dotted">点线</option>
+            </select>
+            <select id="arrowStyle" title="箭头样式">
+              <option value="end">默认箭头</option>
+              <option value="none">无箭头</option>
+              <option value="both">双向箭头</option>
+            </select>
+            <input type="number" id="lineWidth" min="1" max="12" step="0.5" value="2.2" title="线条粗细">
+            <button class="btn" id="applyLineStyle">应用线条</button>
+          </div>
+          <div class="tool-group" aria-label="导出">
+            <select id="exportRange" title="导出范围">
+              <option value="content">内容区域</option>
+              <option value="selection">选中区域</option>
+              <option value="canvas">画布区域</option>
+            </select>
+            <button class="btn" id="exportPng" title="导出 PNG">PNG</button>
+            <button class="btn" id="exportPdf" title="导出 PDF">PDF</button>
+            <button class="btn danger" id="deleteNode" title="清空流程图区域所有内容">清空画布</button>
+          </div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <span class="mode-pill" id="modePill">移动模式</span>
+        <div class="tool-group" aria-label="添加">
+          <button class="btn primary" id="addNode">添加模块</button>
+          <button class="btn" id="addText">添加文本</button>
+          <select id="presetShapeSelect" title="预设图形">
+            <option value="diamond">菱形</option>
+            <option value="circle">圆形</option>
+            <option value="parallelogram">平行四边形</option>
+            <option value="hexagon">六边形</option>
+            <option value="terminator">起止形</option>
+            <option value="document">文档形</option>
+          </select>
+          <button class="btn" id="addPresetShape">添加图形</button>
+        </div>
+        <div class="tool-group" aria-label="编辑">
+          <button class="btn" id="formatBrush" title="复制当前模块格式后点击其他模块应用">格式刷</button>
+          <button class="btn" id="duplicateNode" title="在画布内复制选中的模块">复制模块</button>
+          <button class="btn" id="startConnect">连线</button>
+        </div>
+        <div class="tool-group" aria-label="主题">
+          <select id="themeSelect" title="默认主题">
+            <option value="fresh">清新化学</option>
+            <option value="paper">论文黑白</option>
+            <option value="lab">实验室蓝</option>
+            <option value="warm">暖色流程</option>
+            <option value="mint">薄荷研究</option>
+            <option value="ocean">海盐蓝</option>
+            <option value="graphite">石墨橙</option>
+            <option value="wisteria">紫藤实验</option>
+            <option value="forest">森林绿</option>
+            <option value="berry">莓果灰</option>
+          </select>
+          <button class="btn" id="applyTheme">应用主题</button>
+        </div>
+        <div class="tool-group" aria-label="模板">
+          <button class="btn" id="saveTemplateBtn" title="保存当前流程图为模板">保存模板</button>
+          <button class="btn" id="loadTemplateBtn" title="从模板加载流程图">加载模板</button>
+        </div>
+        <div class="tool-group" aria-label="视图">
+          <button class="btn" id="undoBtn" title="撤销上一步操作 (Ctrl/⌘+Z)">撤销</button>
+          <button class="btn" id="redoBtn" title="重做上一步撤销 (Ctrl/⌘+Y)">重做</button>
+          <button class="btn" id="fitContentBtn" title="将内容缩放到可视区域">适配内容</button>
+          <button class="btn" id="zoomOut">-</button>
+          <span class="mode-pill zoom-pill" id="zoomLabel">100%</span>
+          <button class="btn" id="zoomIn">+</button>
+          <button class="btn" id="canvasLaserToggle" title="Toggle canvas laser pointer">Laser Pen</button>
+          <button class="btn" id="presentationMode" title="Presentation mode">Present</button>
+          <span class="mode-pill">背景</span>
+          <select id="backgroundMode" title="背景">
+            <option value="grid">网格背景</option>
+            <option value="plain">无背景</option>
+            <option value="transparent">透明背景</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="stage-wrap">
+        <div class="stage-viewport" id="stageViewport">
+          <div class="stage" id="stage">
+            <svg class="links" id="links" viewBox="0 0 3200 1900" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,0 L0,6 L9,3 z" fill="#475569"></path>
+                </marker>
+              </defs>
+            </svg>
+            <div class="align-guide vertical" id="guideV"></div>
+            <div class="align-guide horizontal" id="guideH"></div>
+            <div class="link-handle start" id="linkStartHandle" title="拖动调整线段起点"></div>
+            <div class="link-handle end" id="linkEndHandle" title="拖动调整线段终点"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="section">
+          <h2 id="propertyPanelTitle">属性</h2>
+          <div id="emptyPanel" class="empty">请选择一个模块、文本、图形或连线进行编辑。</div>
+          <div id="editorPanel" hidden>
+            <div class="field">
+              <label for="nodeText">文字 / 化学式</label>
+              <textarea id="nodeText" spellcheck="false"></textarea>
+              <div class="formula-tools">
+                <button class="btn" id="boldTextBtn" title="将选中文字切换为加粗">局部加粗</button>
+                <button class="btn" id="subBtn" title="把选中文字设为下标">下标</button>
+                <button class="btn" id="supBtn" title="把选中文字设为上标">上标</button>
+                <button class="btn" id="autoFormula" title="自动把化学式里的数字转下标">化学式角标</button>
+              </div>
+              <p class="hint">也可直接输入：H&lt;sub&gt;2&lt;/sub&gt;O、Fe&lt;sup&gt;3+&lt;/sup&gt;。</p>
+            </div>
+
+            <div class="field">
+              <label>预览</label>
+              <div class="preview" id="preview"></div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="fillColor">填充色</label>
+                <input type="color" id="fillColor" value="#e0f2fe">
+              </div>
+              <div class="field">
+                <label for="borderColor">边框色</label>
+                <input type="color" id="borderColor" value="#0284c7">
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="nodeWidth">宽度</label>
+                <input type="number" id="nodeWidth" min="80" max="600" step="5">
+              </div>
+              <div class="field">
+                <label for="nodeHeight">高度</label>
+                <input type="number" id="nodeHeight" min="44" max="360" step="5">
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="fontSize">字号</label>
+                <input type="number" id="fontSize" min="10" max="48" step="1">
+              </div>
+              <div class="field">
+                <label for="fontBold">加粗效果</label>
+                <select id="fontBold">
+                  <option value="normal">不加粗</option>
+                  <option value="bold">加粗</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="shape">形状</label>
+                <select id="shape">
+                  <option value="8">圆角矩形</option>
+                  <option value="0">矩形</option>
+                  <option value="999">胶囊形</option>
+                  <option value="diamond">菱形</option>
+                  <option value="circle">圆形</option>
+                  <option value="parallelogram">平行四边形</option>
+                  <option value="hexagon">六边形</option>
+                  <option value="terminator">起止形</option>
+                  <option value="document">文档形</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="fontFamily">字体</label>
+                <select id="fontFamily">
+                  <option value="Microsoft YaHei">微软雅黑</option>
+                  <option value="SimSun">宋体</option>
+                  <option value="Calibri">Calibri</option>
+                  <option value="Arial">Arial</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="textColor">文字颜色</label>
+                <input type="color" id="textColor" value="#1f2933">
+              </div>
+              <div class="field">
+                <label for="objectType">对象类型</label>
+                <select id="objectType">
+                  <option value="process">流程模块</option>
+                  <option value="text">纯文本</option>
+                  <option value="shape">预设图形</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="nodeRotation">旋转角度</label>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <input type="range" id="nodeRotation" min="-180" max="180" step="1" value="0" style="flex:1;">
+                  <input type="number" id="nodeRotationValue" min="-180" max="180" step="1" value="0" style="width:58px;">
+                </div>
+                <div class="formula-tools">
+                  <button class="btn" id="rotateLeft" type="button">-90°</button>
+                  <button class="btn" id="rotateReset" type="button">0°</button>
+                  <button class="btn" id="rotateRight" type="button">90°</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="lineEditorPanel" hidden>
+            <div id="lineEmptyPanel" class="empty">请选择一条连线编辑样式。</div>
+            <div class="field">
+              <label for="panelLineColor">线条颜色</label>
+              <input type="color" id="panelLineColor" value="#475569">
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="panelLineStyle">线型</label>
+                <select id="panelLineStyle">
+                  <option value="solid">实线</option>
+                  <option value="dashed">虚线</option>
+                  <option value="dotted">点线</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="panelLineWidth">粗细</label>
+                <input type="number" id="panelLineWidth" min="1" max="12" step="0.5" value="2.2">
+              </div>
+            </div>
+            <div class="field">
+              <label for="panelArrowStyle">箭头样式</label>
+              <select id="panelArrowStyle">
+                <option value="end">默认箭头</option>
+                <option value="none">无箭头</option>
+                <option value="both">双向箭头</option>
+              </select>
+              <p class="hint">选中连线后可拖动端点和折线控制点。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section ux-hidden-batch" aria-hidden="true">
+          <h2>批量调节</h2>
+          <div class="field">
+            <label for="batchScope">作用范围</label>
+            <select id="batchScope">
+              <option value="selected">选中对象</option>
+              <option value="all">全部对象</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="batchFontSize">文字大小</label>
+              <input type="number" id="batchFontSize" min="8" max="80" step="1" value="25">
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button class="btn primary" id="applyBatchFont">应用文字</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="batchWidth">模块宽度</label>
+              <input type="number" id="batchWidth" min="40" max="1200" step="5" value="230">
+            </div>
+            <div class="field">
+              <label for="batchHeight">模块高度</label>
+              <input type="number" id="batchHeight" min="24" max="800" step="5" value="115">
+            </div>
+          </div>
+          <button class="btn primary" id="applyBatchSize">应用模块大小</button>
+          <button class="btn" id="alignAllModules">一键对齐全部模块</button>
+          <p class="hint">选中多个对象后可批量调节；也可以切换为“全部对象”直接调整整个画布内的模块和文本框。</p>
+        </div>
+
+        <div class="section">
+          <h2>操作</h2>
+          <p class="hint">拖动移动，控制点调大小；连线模式下依次点击两个模块。格式刷开启后右键取消。</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="presentation-controls" id="presentationControls" aria-hidden="true">
+    <button class="btn active" id="laserToggle" type="button">Laser</button>
+    <button class="btn" id="presentationExit" type="button">Exit</button>
+  </div>
+  <div class="laser-dot" id="laserDot" aria-hidden="true"></div>
+
+  <div hidden aria-hidden="true">
+    <textarea id="flowText"></textarea>
+    <button id="buildFlow" type="button"></button>
+    <button id="appendFlow" type="button"></button>
+    <textarea id="customDictionary"></textarea>
+    <button id="saveDictionary" type="button"></button>
+    <button id="clearDictionary" type="button"></button>
+  </div>
+
+  
+<!-- Template Modal -->
+  <div class="template-modal-overlay" id="templateModal" hidden>
+    <div class="template-modal">
+      <button class="close-btn" id="templateModalClose">&times;</button>
+      <h2 id="templateModalTitle">保存模板</h2>
+      <div id="templateSaveSection">
+        <input type="text" id="templateNameInput" placeholder="请输入模板名称..." maxlength="30">
+        <div class="modal-actions">
+          <button class="btn primary" id="templateConfirmSave">保存</button>
+          <button class="btn" id="templateCancelSave">取消</button>
+        </div>
+      </div>
+      <div id="templateLoadSection" hidden>
+        <ul class="template-list" id="templateList"></ul>
+        <div class="template-empty" id="templateEmpty">暂无保存的模板</div>
+        <div class="modal-actions">
+          <button class="btn" id="templateCloseLoad">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" id="embeddedTemplatesData">{}</script>
+
+<script>
+    const stage = document.getElementById('stage');
+    const stageViewport = document.getElementById('stageViewport');
+    const stageScroller = stageViewport.parentElement;
+    const linksSvg = document.getElementById('links');
+    const addNodeBtn = document.getElementById('addNode');
+    const addTextBtn = document.getElementById('addText');
+    const presetShapeSelect = document.getElementById('presetShapeSelect');
+    const addPresetShapeBtn = document.getElementById('addPresetShape');
+    const startConnectBtn = document.getElementById('startConnect');
+    const zoomOutBtn = document.getElementById('zoomOut');
+    const zoomInBtn = document.getElementById('zoomIn');
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+    const fitContentBtn = document.getElementById('fitContentBtn');
+    const canvasLaserToggleBtn = document.getElementById('canvasLaserToggle');
+    const sourceHtmlTemplate = '<!doctype html>\n' + document.documentElement.outerHTML;
+    const presentationModeBtn = document.getElementById('presentationMode');
+    const presentationControls = document.getElementById('presentationControls');
+    const presentationExitBtn = document.getElementById('presentationExit');
+    const laserToggleBtn = document.getElementById('laserToggle');
+    const laserDot = document.getElementById('laserDot');
+    const zoomLabel = document.getElementById('zoomLabel');
+    const deleteNodeBtn = document.getElementById('deleteNode');
+    const duplicateNodeBtn = document.getElementById('duplicateNode');
+    const formatBrushBtn = document.getElementById('formatBrush');
+    const exportRange = document.getElementById('exportRange');
+    const exportPngBtn = document.getElementById('exportPng');
+    const exportPdfBtn = document.getElementById('exportPdf');
+    const guideV = document.getElementById('guideV');
+    const guideH = document.getElementById('guideH');
+    const linkStartHandle = document.getElementById('linkStartHandle');
+    const linkEndHandle = document.getElementById('linkEndHandle');
+    const modePill = document.getElementById('modePill');
+    const flowText = document.getElementById('flowText');
+    const buildFlowBtn = document.getElementById('buildFlow');
+    const appendFlowBtn = document.getElementById('appendFlow');
+    const customDictionary = document.getElementById('customDictionary');
+    const saveDictionaryBtn = document.getElementById('saveDictionary');
+    const clearDictionaryBtn = document.getElementById('clearDictionary');
+    const backgroundMode = document.getElementById('backgroundMode');
+    const themeSelect = document.getElementById('themeSelect');
+    const applyThemeBtn = document.getElementById('applyTheme');
+    const emptyPanel = document.getElementById('emptyPanel');
+    const editorPanel = document.getElementById('editorPanel');
+    const nodeText = document.getElementById('nodeText');
+    const preview = document.getElementById('preview');
+    const fillColor = document.getElementById('fillColor');
+    const borderColor = document.getElementById('borderColor');
+    const nodeWidth = document.getElementById('nodeWidth');
+    const nodeHeight = document.getElementById('nodeHeight');
+    const fontSize = document.getElementById('fontSize');
+    const fontBold = document.getElementById('fontBold');
+    const fontFamily = document.getElementById('fontFamily');
+    const boldTextBtn = document.getElementById('boldTextBtn');
+    let textSelectionRange = null;
+    const shape = document.getElementById('shape');
+    const textColor = document.getElementById('textColor');
+    const objectType = document.getElementById('objectType');
+    const batchScope = document.getElementById('batchScope');
+    const batchFontSize = document.getElementById('batchFontSize');
+    const batchWidth = document.getElementById('batchWidth');
+    const batchHeight = document.getElementById('batchHeight');
+    const applyBatchFontBtn = document.getElementById('applyBatchFont');
+    const applyBatchSizeBtn = document.getElementById('applyBatchSize');
+    const lineColor = document.getElementById('lineColor');
+    const lineStyle = document.getElementById('lineStyle');
+    const arrowStyle = document.getElementById('arrowStyle');
+    const lineWidth = document.getElementById('lineWidth');
+    const lineEmptyPanel = document.getElementById('lineEmptyPanel');
+    const lineEditorPanel = document.getElementById('lineEditorPanel');
+    const panelLineColor = document.getElementById('panelLineColor');
+    const panelLineStyle = document.getElementById('panelLineStyle');
+    const panelLineWidth = document.getElementById('panelLineWidth');
+    const panelArrowStyle = document.getElementById('panelArrowStyle');
+    const propertyPanelTitle = document.getElementById('propertyPanelTitle');
+    const applyLineStyleBtn = document.getElementById('applyLineStyle');
+    const alignAllModulesBtn = document.getElementById('alignAllModules');
+    const subBtn = document.getElementById('subBtn');
+    const supBtn = document.getElementById('supBtn');
+    const autoFormula = document.getElementById('autoFormula');
+    const nodeRotation = document.getElementById('nodeRotation');
+    const nodeRotationValue = document.getElementById('nodeRotationValue');
+    const rotateLeftBtn = document.getElementById('rotateLeft');
+    const rotateResetBtn = document.getElementById('rotateReset');
+    const rotateRightBtn = document.getElementById('rotateRight');
+
+    let nodes = [];
+    let links = [];
+    let selectedId = null;
+    let selectedIds = [];
+    let selectedLinkId = null;
+    let selectAllMode = false;
+    let connectMode = false;
+    let connectFrom = null;
+    let nextId = 1;
+    let editingNodeId = null;
+    let dragState = null;
+    let resizeState = null;
+    let linkHandleState = null;
+    let rotateState = null;
+    let linkControlState = null;
+    let currentBackground = 'grid';
+    let currentTheme = 'fresh';
+    let currentLineColor = '#475569';
+    let currentLineStyle = 'solid';
+    let currentLineWidth = 2.2;
+    let currentArrowStyle = 'end';
+    let canvasZoom = 1;
+    let undoStack = [];
+    let redoStack = [];
+    let isRestoring = false;
+    let autosaveTimer = null;
+    let customChemicalNameMap = {};
+    let formatBrush = null;
+    let presentationMode = false;
+    let laserEnabled = true;
+    let canvasLaserEnabled = false;
+    let laserTrailTimer = 0;
+    let presentationPreviousZoom = 1;
+    const STORAGE_KEY = 'flowchart-editor-state-v2';
+    const CANVAS_WIDTH = 3200;
+    const CANVAS_HEIGHT = 1900;
+
+    const themes = {
+      fresh: {
+        canvas: '#ffffff',
+        grid: '#f0f0f0',
+        line: '#6fa4c8',
+        nodes: [
+          { fill: '#78a8c8', border: '#78a8c8' },
+          { fill: '#f4fbff', border: '#6fa4c8' },
+          { fill: '#f4fbff', border: '#6fa4c8' },
+          { fill: '#f4fbff', border: '#6fa4c8' }
+        ]
+      },
+      paper: {
+        canvas: '#ffffff',
+        grid: '#e5e7eb',
+        line: '#111827',
+        nodes: [
+          { fill: '#ffffff', border: '#111827' },
+          { fill: '#f9fafb', border: '#374151' },
+          { fill: '#f3f4f6', border: '#4b5563' },
+          { fill: '#e5e7eb', border: '#111827' }
+        ]
+      },
+      lab: {
+        canvas: '#f8fbff',
+        grid: '#dbeafe',
+        line: '#1e40af',
+        nodes: [
+          { fill: '#dbeafe', border: '#2563eb' },
+          { fill: '#ccfbf1', border: '#0f766e' },
+          { fill: '#e0e7ff', border: '#4f46e5' },
+          { fill: '#f0f9ff', border: '#0369a1' }
+        ]
+      },
+      warm: {
+        canvas: '#fffdf7',
+        grid: '#fde68a',
+        line: '#92400e',
+        nodes: [
+          { fill: '#ffedd5', border: '#ea580c' },
+          { fill: '#fef3c7', border: '#d97706' },
+          { fill: '#fce7f3', border: '#db2777' },
+          { fill: '#fee2e2', border: '#b91c1c' }
+        ]
+      },
+      mint: {
+        canvas: '#fbfffc',
+        grid: '#d9f7e7',
+        line: '#0f766e',
+        nodes: [
+          { fill: '#ccfbf1', border: '#0f766e' },
+          { fill: '#ecfdf5', border: '#059669' },
+          { fill: '#f0fdfa', border: '#14b8a6' },
+          { fill: '#f7fee7', border: '#65a30d' }
+        ]
+      },
+      ocean: {
+        canvas: '#f8fcff',
+        grid: '#dbeafe',
+        line: '#075985',
+        nodes: [
+          { fill: '#e0f2fe', border: '#0284c7' },
+          { fill: '#eef2ff', border: '#4f46e5' },
+          { fill: '#ecfeff', border: '#0891b2' },
+          { fill: '#f0f9ff', border: '#0369a1' }
+        ]
+      },
+      graphite: {
+        canvas: '#fafafa',
+        grid: '#e5e7eb',
+        line: '#374151',
+        nodes: [
+          { fill: '#f3f4f6', border: '#374151' },
+          { fill: '#fff7ed', border: '#ea580c' },
+          { fill: '#fefce8', border: '#ca8a04' },
+          { fill: '#f9fafb', border: '#6b7280' }
+        ]
+      },
+      wisteria: {
+        canvas: '#fffaff',
+        grid: '#f3e8ff',
+        line: '#7e22ce',
+        nodes: [
+          { fill: '#f3e8ff', border: '#9333ea' },
+          { fill: '#fce7f3', border: '#db2777' },
+          { fill: '#eef2ff', border: '#4f46e5' },
+          { fill: '#faf5ff', border: '#a855f7' }
+        ]
+      },
+      forest: {
+        canvas: '#fbfdf8',
+        grid: '#dcfce7',
+        line: '#166534',
+        nodes: [
+          { fill: '#dcfce7', border: '#16a34a' },
+          { fill: '#f7fee7', border: '#65a30d' },
+          { fill: '#ecfdf5', border: '#059669' },
+          { fill: '#fffbeb', border: '#d97706' }
+        ]
+      },
+      berry: {
+        canvas: '#fffbfd',
+        grid: '#fce7f3',
+        line: '#9f1239',
+        nodes: [
+          { fill: '#ffe4e6', border: '#e11d48' },
+          { fill: '#fdf2f8', border: '#db2777' },
+          { fill: '#f3f4f6', border: '#4b5563' },
+          { fill: '#fff7ed', border: '#c2410c' }
+        ]
+      }
+    };
+
+    function wrapNumbers(value) {
+      return value.replace(/(\d+(?:\.\d+)?)/g, '<span class="number">$1</span>');
+    }
+
+    function sanitizeHtml(value) {
+      const template = document.createElement('template');
+      template.innerHTML = value;
+      const allowed = new Set(['SUB', 'SUP', 'BR', 'STRONG', 'B']);
+
+      function clean(node) {
+        [...node.childNodes].forEach(child => {
+          if (child.nodeType === Node.ELEMENT_NODE) {
+            if (!allowed.has(child.tagName)) {
+              child.replaceWith(document.createTextNode(child.textContent));
+              return;
+            }
+            [...child.attributes].forEach(attr => child.removeAttribute(attr.name));
+            clean(child);
+          }
+        });
+      }
+
+      clean(template.content);
+      return template.innerHTML;
+    }
+
+    function renderLabel(value) {
+      const clean = sanitizeHtml(value).replace(/\n/g, '<br>');
+      return wrapNumbers(clean);
+    }
+
+    function getNode(id) {
+      return nodes.find(node => node.id === id);
+    }
+
+    function getNodeCenter(node) {
+      return { x: node.x + node.w / 2, y: node.y + node.h / 2 };
+    }
+
+    function rotatePoint(point, center, degrees) {
+      const angle = (Number(degrees) || 0) * Math.PI / 180;
+      if (!angle) return point;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const dx = point.x - center.x;
+      const dy = point.y - center.y;
+      return {
+        x: center.x + dx * cos - dy * sin,
+        y: center.y + dx * sin + dy * cos
+      };
+    }
+
+    function getNodeVisualBounds(node) {
+      const center = getNodeCenter(node);
+      const points = [
+        { x: node.x, y: node.y },
+        { x: node.x + node.w, y: node.y },
+        { x: node.x + node.w, y: node.y + node.h },
+        { x: node.x, y: node.y + node.h }
+      ].map(point => rotatePoint(point, center, node.rotation));
+      const xs = points.map(point => point.x);
+      const ys = points.map(point => point.y);
+      const x = Math.min(...xs);
+      const y = Math.min(...ys);
+      return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+    }
+
+    function getLink(id) {
+      return links.find(link => link.id === id);
+    }
+
+    function applyCanvasZoom() {
+      stageViewport.style.transform = `scale(${canvasZoom})`;
+      stageViewport.style.width = `${CANVAS_WIDTH * canvasZoom}px`;
+      stageViewport.style.height = `${CANVAS_HEIGHT * canvasZoom}px`;
+      zoomLabel.textContent = `${Math.round(canvasZoom * 100)}%`;
+      updateLinkHandles();
+    }
+
+    function setCanvasZoom(value, center) {
+      const previous = canvasZoom;
+      canvasZoom = Math.max(.35, Math.min(2.5, value));
+      if (previous === canvasZoom) return;
+      const wrap = stageViewport.parentElement;
+      const rect = wrap.getBoundingClientRect();
+      const cx = center?.x ?? rect.left + wrap.clientWidth / 2;
+      const cy = center?.y ?? rect.top + wrap.clientHeight / 2;
+      const worldX = (wrap.scrollLeft + cx - rect.left) / previous;
+      const worldY = (wrap.scrollTop + cy - rect.top) / previous;
+      applyCanvasZoom();
+      wrap.scrollLeft = worldX * canvasZoom - (cx - rect.left);
+      wrap.scrollTop = worldY * canvasZoom - (cy - rect.top);
+      schedulePersist();
+    }
+
+    function fitCanvasForPresentation() {
+      const wrap = stageViewport.parentElement;
+      const scaleX = window.innerWidth / CANVAS_WIDTH;
+      const scaleY = window.innerHeight / CANVAS_HEIGHT;
+      canvasZoom = Math.max(.35, Math.min(2.5, Math.min(scaleX, scaleY)));
+      applyCanvasZoom();
+      wrap.scrollLeft = Math.max(0, (CANVAS_WIDTH * canvasZoom - window.innerWidth) / 2);
+      wrap.scrollTop = Math.max(0, (CANVAS_HEIGHT * canvasZoom - window.innerHeight) / 2);
+    }
+
+    function enterPresentationMode() {
+      if (presentationMode) return;
+      finishInlineEdit(true);
+      presentationMode = true;
+      presentationPreviousZoom = canvasZoom;
+      document.body.classList.add('presentation-mode');
+      if (presentationControls) presentationControls.setAttribute('aria-hidden', 'false');
+      laserEnabled = true;
+      if (laserToggleBtn) laserToggleBtn.classList.add('active');
+      syncLaserPointerState();
+      hideLinkHandles();
+      fitCanvasForPresentation();
+      notify('Presentation mode: Esc to exit');
+    }
+
+    function exitPresentationMode() {
+      if (!presentationMode) return;
+      presentationMode = false;
+      document.body.classList.remove('presentation-mode');
+      if (presentationControls) presentationControls.setAttribute('aria-hidden', 'true');
+      syncLaserPointerState();
+      canvasZoom = presentationPreviousZoom || 1;
+      applyCanvasZoom();
+      updateLinkHandles();
+      notify('Exited presentation mode');
+    }
+
+    function toggleLaserPointer() {
+      laserEnabled = !laserEnabled;
+      syncLaserPointerState();
+      if (laserToggleBtn) laserToggleBtn.classList.toggle('active', laserEnabled);
+    }
+
+    function toggleCanvasLaserPointer() {
+      canvasLaserEnabled = !canvasLaserEnabled;
+      syncLaserPointerState();
+      if (canvasLaserToggleBtn) canvasLaserToggleBtn.classList.toggle('active', canvasLaserEnabled);
+      notify(canvasLaserEnabled ? 'Canvas laser pointer on' : 'Canvas laser pointer off');
+    }
+
+    function syncLaserPointerState() {
+      const active = canvasLaserEnabled || (presentationMode && laserEnabled);
+      document.body.classList.toggle('laser-enabled', active);
+      if (!active && laserDot) {
+        laserDot.style.left = '-100px';
+        laserDot.style.top = '-100px';
+      }
+    }
+
+    function updateLaserPointer(event) {
+      if (!(canvasLaserEnabled || (presentationMode && laserEnabled)) || !laserDot) return;
+      laserDot.style.left = `${event.clientX}px`;
+      laserDot.style.top = `${event.clientY}px`;
+      const now = Date.now();
+      if (now - laserTrailTimer < 28) return;
+      laserTrailTimer = now;
+      const trail = document.createElement('div');
+      trail.className = 'laser-trail';
+      trail.style.left = `${event.clientX}px`;
+      trail.style.top = `${event.clientY}px`;
+      document.body.appendChild(trail);
+      setTimeout(() => trail.remove(), 700);
+    }
+
+    function clientDeltaToStage(delta) {
+      return delta / canvasZoom;
+    }
+
+    function ensureLinkId(link) {
+      if (!link.id) {
+        link.id = `link-${link.from}-${link.to}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+      link.arrowStyle = normalizeArrowStyle(link.arrowStyle || currentArrowStyle);
+      return link;
+    }
+
+    function normalizeArrowStyle(value) {
+      return ['end', 'none', 'both'].includes(value) ? value : 'end';
+    }
+
+    function snapshotState() {
+      return JSON.stringify({
+        nodes,
+        links,
+        selectedId,
+        selectedIds,
+        selectedLinkId,
+        selectAllMode,
+        nextId,
+        currentBackground,
+        currentTheme,
+        currentLineColor,
+        currentLineStyle,
+        currentLineWidth,
+        currentArrowStyle,
+        canvasZoom,
+        customChemicalNameMap
+      });
+    }
+
+    function saveState() {
+      if (isRestoring) return;
+      const snapshot = snapshotState();
+      if (undoStack[undoStack.length - 1] !== snapshot) {
+        undoStack.push(snapshot);
+        redoStack = [];
+        if (undoStack.length > 80) undoStack.shift();
+      }
+      updateHistoryControls();
+      schedulePersist();
+    }
+
+    function recordHistorySnapshot() {
+      if (isRestoring) return;
+      const snapshot = snapshotState();
+      if (undoStack[undoStack.length - 1] === snapshot) return;
+      undoStack.push(snapshot);
+      redoStack = [];
+      if (undoStack.length > 80) undoStack.shift();
+      updateHistoryControls();
+    }
+
+    function updateHistoryControls() {
+      if (undoBtn) undoBtn.disabled = undoStack.length < 2;
+      if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+    }
+
+    function schedulePersist() {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => {
+        recordHistorySnapshot();
+        persistState();
+      }, 120);
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, snapshotState());
+      } catch {
+      }
+    }
+
+    function loadPersistedState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return false;
+        isRestoring = true;
+        restoreState(saved);
+        undoStack = [snapshotState()];
+        redoStack = [];
+        isRestoring = false;
+        updateHistoryControls();
+        return true;
+      } catch {
+        isRestoring = false;
+        return false;
+      }
+    }
+
+    function restoreState(snapshot) {
+      const state = JSON.parse(snapshot);
+      document.querySelectorAll('.node').forEach(el => el.remove());
+      nodes = (state.nodes || []).map(normalizeNode);
+      links = (state.links || []).map(ensureLinkId);
+      selectedId = state.selectedId ?? null;
+      selectedIds = state.selectedIds || [];
+      selectedLinkId = state.selectedLinkId ?? null;
+      selectAllMode = state.selectAllMode || false;
+      nextId = state.nextId || 1;
+      currentBackground = state.currentBackground || 'grid';
+      currentTheme = state.currentTheme || 'fresh';
+      currentLineColor = state.currentLineColor || '#475569';
+      currentLineStyle = state.currentLineStyle || 'solid';
+      currentLineWidth = normalizeLineWidth(state.currentLineWidth ?? currentLineWidth);
+      currentArrowStyle = normalizeArrowStyle(state.currentArrowStyle || currentArrowStyle);
+      canvasZoom = state.canvasZoom || 1;
+      customChemicalNameMap = state.customChemicalNameMap || {};
+      backgroundMode.value = currentBackground;
+      themeSelect.value = currentTheme;
+      lineColor.value = currentLineColor;
+      lineStyle.value = currentLineStyle;
+      if (arrowStyle) arrowStyle.value = currentArrowStyle;
+      if (lineWidth) lineWidth.value = currentLineWidth;
+      renderCustomDictionary();
+      applyBackground();
+      applyCanvasZoom();
+      renderAllNodes();
+      updateLinks();
+      syncPanel();
+      updateLinkHandles();
+    }
+
+    function normalizeNode(node) {
+      return {
+        ...node,
+        h: node.h ?? 115,
+        fontSize: node.fontSize ?? 25,
+        fontFamily: node.fontFamily || 'Microsoft YaHei',
+        bold: Boolean(node.bold),
+        rotation: node.rotation ?? 0,
+        imageSrc: node.imageSrc ?? ''
+      };
+    }
+
+    function undo() {
+      if (undoStack.length < 2) return;
+      isRestoring = true;
+      const current = undoStack.pop();
+      redoStack.push(current);
+      restoreState(undoStack[undoStack.length - 1]);
+      isRestoring = false;
+      updateHistoryControls();
+      persistState();
+    }
+
+    function redo() {
+      if (!redoStack.length) return;
+      isRestoring = true;
+      const snapshot = redoStack.pop();
+      undoStack.push(snapshot);
+      restoreState(snapshot);
+      isRestoring = false;
+      updateHistoryControls();
+      persistState();
+    }
+
+    function fitContent() {
+      const bounds = contentBounds(nodes, links);
+      if (!nodes.length && !links.length) {
+        setCanvasZoom(1);
+        return;
+      }
+      const wrap = stageViewport.parentElement;
+      const padding = 72;
+      const scaleX = Math.max(0.35, Math.min(2.5, (wrap.clientWidth - padding) / Math.max(1, bounds.w)));
+      const scaleY = Math.max(0.35, Math.min(2.5, (wrap.clientHeight - padding) / Math.max(1, bounds.h)));
+      canvasZoom = Math.min(scaleX, scaleY);
+      applyCanvasZoom();
+      wrap.scrollLeft = Math.max(0, (bounds.x + bounds.w / 2) * canvasZoom - wrap.clientWidth / 2);
+      wrap.scrollTop = Math.max(0, (bounds.y + bounds.h / 2) * canvasZoom - wrap.clientHeight / 2);
+    }
+
+    function getThemeColor(index) {
+      const theme = themes[currentTheme] || themes.fresh;
+      return theme.nodes[index % theme.nodes.length];
+    }
+
+    function applyBackground() {
+      const theme = themes[currentTheme] || themes.fresh;
+      stage.classList.toggle('bg-plain', currentBackground === 'plain');
+      stage.classList.toggle('bg-transparent', currentBackground === 'transparent');
+      stage.style.backgroundColor = currentBackground === 'transparent' ? 'transparent' : theme.canvas;
+      if (currentBackground === 'grid') {
+        stage.style.backgroundImage = `linear-gradient(${theme.grid} 1px, transparent 1px), linear-gradient(90deg, ${theme.grid} 1px, transparent 1px)`;
+      } else if (currentBackground === 'plain') {
+        stage.style.backgroundImage = 'none';
+      } else {
+        stage.style.backgroundImage = '';
+      }
+    }
+
+    function applyThemeToNodes() {
+      nodes.forEach((node, index) => {
+        const color = getThemeColor(index);
+        node.fill = color.fill;
+        node.border = color.border;
+        renderNode(node);
+      });
+      updateLinks();
+      syncPanel();
+    }
+
+    function addNode(data = {}) {
+      if (!data.skipSave) saveState();
+      const color = getThemeColor(nodes.length);
+      const node = {
+        id: nextId++,
+        type: data.type ?? 'process',
+        x: data.x ?? 120 + nodes.length * 30,
+        y: data.y ?? 120 + nodes.length * 26,
+        w: data.w ?? 170,
+        h: data.h ?? 115,
+        fill: data.fill ?? color.fill,
+        border: data.border ?? color.border,
+        radius: data.radius ?? 8,
+        fontSize: data.fontSize ?? 25,
+        fontFamily: data.fontFamily ?? 'Microsoft YaHei',
+        bold: data.bold ?? false,
+        textColor: data.textColor ?? '#1f2933',
+        rotation: data.rotation ?? 0,
+        shapeType: data.shapeType ?? 'roundRect',
+        text: data.text ?? (data.type === 'image' ? '' : '反应模块 H<sub>2</sub>O'),
+        imageSrc: data.imageSrc ?? ''
+      };
+      nodes.push(node);
+      renderNode(node);
+      selectNode(node.id);
+      updateLinks();
+      schedulePersist();
+      return node;
+    }
+
+    function addTextNode() {
+      return addTextNodeAt('说明文字');
+    }
+
+    function addTextNodeAt(text, position = {}) {
+      const lines = String(text || '').split(/\r?\n/);
+      const longestLine = lines.reduce((max, line) => Math.max(max, line.length), 0);
+      const width = Math.min(480, Math.max(180, longestLine * 16 + 40));
+      const height = Math.min(320, Math.max(58, lines.length * 34 + 24));
+      return addNode({
+        type: 'text',
+        text: text || '说明文字',
+        x: position.x,
+        y: position.y,
+        w: width,
+        h: height,
+        fontSize: 25,
+        fill: 'transparent',
+        border: 'transparent',
+        textColor: '#1f2933'
+      });
+    }
+
+    function addImageNode(options = {}) {
+      return addNode({
+        type: 'image',
+        text: '',
+        x: options.x,
+        y: options.y,
+        w: options.w ?? 260,
+        h: options.h ?? 180,
+        fill: '#ffffff',
+        border: options.border ?? '#cbd5e1',
+        radius: options.radius ?? 12,
+        imageSrc: options.imageSrc ?? ''
+      });
+    }
+
+    function addPresetShape() {
+      const selectedShape = presetShapeSelect.value || 'diamond';
+      return addNode({
+        type: 'shape',
+        shapeType: selectedShape,
+        text: shapeLabel(selectedShape),
+        w: selectedShape === 'circle' || selectedShape === 'diamond' ? 120 : 170,
+        h: selectedShape === 'circle' || selectedShape === 'diamond' ? 120 : 115,
+        fontSize: 25
+      });
+    }
+
+    function shapeLabel(value) {
+      return {
+        diamond: '判断',
+        circle: '节点',
+        parallelogram: '输入/输出',
+        hexagon: '准备',
+        terminator: '开始/结束',
+        document: '文档'
+      }[value] || '图形';
+    }
+
+    function renderNode(node) {
+      let el = document.querySelector(`[data-node-id="${node.id}"]`);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'node';
+        el.dataset.nodeId = node.id;
+        el.innerHTML = '<div class="node-text"></div><div class="node-image"><img alt=""></div><div class="rotate-handle" title="拖动旋转"></div><div class="resize-handle n" data-dir="n"></div><div class="resize-handle s" data-dir="s"></div><div class="resize-handle e" data-dir="e"></div><div class="resize-handle w" data-dir="w"></div><div class="resize-handle nw" data-dir="nw"></div><div class="resize-handle ne" data-dir="ne"></div><div class="resize-handle sw" data-dir="sw"></div><div class="resize-handle se" data-dir="se"></div>';
+        stage.appendChild(el);
+        el.addEventListener('pointerdown', onNodePointerDown);
+        el.addEventListener('click', onNodeClick);
+        el.addEventListener('dblclick', onNodeDoubleClick);
+        el.querySelectorAll('.resize-handle').forEach(handle => {
+          handle.addEventListener('pointerdown', onResizePointerDown);
+        });
+        el.querySelector('.rotate-handle').addEventListener('pointerdown', onRotatePointerDown);
+      }
+
+      el.style.left = `${node.x}px`;
+      el.style.top = `${node.y}px`;
+      el.style.width = `${node.w}px`;
+      el.style.height = `${node.h}px`;
+      el.style.backgroundColor = node.fill;
+      el.style.borderColor = node.border;
+      el.style.borderRadius = getCssRadius(node);
+      el.style.transform = getCssTransform(node);
+      el.classList.toggle('text-node', node.type === 'text');
+      el.classList.toggle('image-node', node.type === 'image');
+      const textEl = el.querySelector('.node-text');
+      textEl.style.fontSize = `${node.fontSize}px`;
+      textEl.style.fontFamily = node.fontFamily || 'Microsoft YaHei';
+      textEl.style.fontWeight = node.bold ? '700' : '400';
+      textEl.style.color = node.textColor || '#1f2933';
+      textEl.style.transform = node.shapeType === 'diamond' ? 'rotate(-45deg)' : node.shapeType === 'parallelogram' ? 'skewX(12deg)' : '';
+      textEl.innerHTML = node.type === 'image' ? '' : renderLabel(node.text);
+      const imageEl = el.querySelector('.node-image img');
+      if (imageEl) {
+        imageEl.src = node.imageSrc || '';
+      }
+      el.classList.toggle('selected', selectedId === node.id || selectedIds.includes(node.id) || selectAllMode);
+      el.classList.toggle('connect-source', connectFrom === node.id);
+    }
+
+    function getCssRadius(node) {
+      if (node.shapeType === 'circle') return '50%';
+      if (node.shapeType === 'diamond') return '0';
+      if (node.shapeType === 'terminator') return '999px';
+      return `${node.radius}px`;
+    }
+
+    function getCssTransform(node) {
+      let transform = '';
+      if (node.shapeType === 'diamond') transform += 'rotate(45deg)';
+      else if (node.shapeType === 'parallelogram') transform += 'skewX(-12deg)';
+      if (node.rotation) transform += ' rotate(' + node.rotation + 'deg)';
+      return transform.trim();
+    }
+
+    function updateModeLabel() {
+      if (formatBrush) {
+        modePill.textContent = '格式刷模式，右键取消';
+      } else if (connectMode) {
+        modePill.textContent = connectFrom ? '选择目标模块' : '连线模式';
+      } else {
+        modePill.textContent = '移动模式';
+      }
+    }
+
+    function renderAllNodes() {
+      nodes.forEach(renderNode);
+    }
+
+    function selectNode(id) {
+      selectedId = id;
+      selectedIds = id ? [id] : [];
+      selectedLinkId = null;
+      selectAllMode = false;
+      renderAllNodes();
+      updateLinks();
+      syncPanel();
+      hideLinkHandles();
+    }
+
+    function selectLink(id) {
+      selectedLinkId = id;
+      selectedId = null;
+      selectedIds = [];
+      selectAllMode = false;
+      renderAllNodes();
+      updateLinks();
+      syncPanel();
+      syncLinePanel();
+      updateLinkHandles();
+    }
+
+    function selectAllObjects() {
+      selectedId = null;
+      selectedIds = nodes.map(node => node.id);
+      selectedLinkId = null;
+      selectAllMode = true;
+      renderAllNodes();
+      updateLinks();
+      syncPanel();
+      hideLinkHandles();
+    }
+
+    function toggleNodeSelection(id) {
+      selectedLinkId = null;
+      selectAllMode = false;
+      if (selectedIds.includes(id)) {
+        selectedIds = selectedIds.filter(item => item !== id);
+      } else {
+        selectedIds = [...selectedIds, id];
+      }
+      selectedId = selectedIds[selectedIds.length - 1] ?? null;
+      renderAllNodes();
+      updateLinks();
+      syncPanel();
+      hideLinkHandles();
+    }
+
+    function syncPanel() {
+      const node = getNode(selectedId);
+      const link = getLink(selectedLinkId);
+      const multi = selectedIds.length > 1;
+      const hasNodeSelection = Boolean(node || multi);
+      emptyPanel.hidden = Boolean(hasNodeSelection || link);
+      editorPanel.hidden = !hasNodeSelection;
+      if (lineEditorPanel) lineEditorPanel.hidden = !link;
+      if (propertyPanelTitle) {
+        propertyPanelTitle.textContent = link ? '连线属性' : multi ? '多选属性' : node?.type === 'text' ? '文本属性' : node?.type === 'shape' ? '图形属性' : node ? '模块属性' : '属性';
+      }
+      syncNodePropertyVisibility(node, multi);
+      syncLinePanel();
+      if (!node && !multi) return;
+
+      if (multi) {
+        nodeText.value = '多选对象';
+        preview.innerHTML = '已选中多个对象，可直接在当前属性面板调整颜色、字号、宽高、形状等。';
+        const first = selectedIds.map(getNode).find(Boolean);
+        if (first) {
+          batchFontSize.value = first.fontSize;
+          batchWidth.value = Math.round(first.w);
+          batchHeight.value = Math.round(first.h);
+          nodeRotation.value = first.rotation ?? 0;
+          nodeRotationValue.value = first.rotation ?? 0;
+        }
+        return;
+      }
+
+      textSelectionRange = null;
+      nodeText.value = node.text;
+      fillColor.value = node.fill;
+      borderColor.value = node.border;
+      nodeWidth.value = Math.round(node.w);
+      nodeHeight.value = Math.round(node.h);
+      fontSize.value = node.fontSize;
+      fontBold.value = node.bold ? 'bold' : 'normal';
+      fontFamily.value = node.fontFamily || 'Microsoft YaHei';
+      textColor.value = node.textColor || '#1f2933';
+      objectType.value = ['process', 'text', 'shape'].includes(node.type) ? node.type : 'process';
+      shape.value = node.shapeType && node.shapeType !== 'roundRect' ? node.shapeType : String(node.radius);
+        nodeRotation.value = node.rotation ?? 0;
+        nodeRotationValue.value = node.rotation ?? 0;
+      batchFontSize.value = node.fontSize;
+      batchWidth.value = Math.round(node.w);
+      batchHeight.value = Math.round(node.h);
+      preview.innerHTML = node.type === 'image' ? '图片对象' : renderLabel(node.text);
+    }
+
+    function syncNodePropertyVisibility(node, multi) {
+      const isImage = node?.type === 'image';
+      const showText = Boolean((node && !isImage) || multi);
+      const isText = node?.type === 'text';
+      const setHidden = (el, hidden) => {
+        if (el) el.hidden = hidden;
+      };
+      setHidden(nodeText?.closest('.field'), !showText);
+      setHidden(preview?.closest('.field'), !showText);
+      setHidden(fillColor?.closest('.row'), isText || !showText);
+      setHidden(borderColor?.closest('.row'), isText || !showText);
+      setHidden(nodeWidth?.closest('.row'), !showText);
+      setHidden(fontSize?.closest('.row'), !showText);
+      setHidden(fontFamily?.closest('.row'), !showText);
+      setHidden(shape?.closest('.row'), isText || !showText);
+      setHidden(textColor?.closest('.row'), !showText);
+      setHidden(nodeRotation?.closest('.row'), !showText);
+      if (objectType) objectType.disabled = multi || isImage;
+      if (shape) shape.disabled = multi || isText || isImage;
+    }
+
+    function syncLinePanel() {
+      const link = getLink(selectedLinkId);
+      if (lineEmptyPanel) lineEmptyPanel.hidden = Boolean(link);
+      if (link) {
+        const color = link.color || currentLineColor;
+        const style = link.style || currentLineStyle;
+        const width = normalizeLineWidth(link.width ?? currentLineWidth);
+        const arrows = normalizeArrowStyle(link.arrowStyle || currentArrowStyle);
+        lineColor.value = color;
+        lineStyle.value = style;
+        if (arrowStyle) arrowStyle.value = arrows;
+        if (lineWidth) lineWidth.value = normalizeLineWidth(link.width ?? currentLineWidth);
+        if (panelLineColor) panelLineColor.value = color;
+        if (panelLineStyle) panelLineStyle.value = style;
+        if (panelLineWidth) panelLineWidth.value = width;
+        if (panelArrowStyle) panelArrowStyle.value = arrows;
+      }
+    }
+
+    function normalizeLineWidth(value) {
+      const width = Number(value);
+      if (!Number.isFinite(width)) return 2.2;
+      return Math.max(1, Math.min(12, width));
+    }
+
+    function updateSelected(updates) {
+      const node = getNode(selectedId);
+      if (!node) return;
+      saveState();
+      Object.assign(node, updates);
+      renderNode(node);
+      updateLinks();
+      syncPanel();
+    }
+
+    function updateSelectedNodes(updates) {
+      const targets = selectedIds.length > 1 ? selectedIds.map(getNode).filter(Boolean) : (selectedId ? [getNode(selectedId)].filter(Boolean) : []);
+      if (!targets.length) return;
+      saveState();
+      targets.forEach(node => {
+        Object.assign(node, updates);
+        renderNode(node);
+      });
+      updateLinks();
+      updateLinkHandles();
+      syncPanel();
+      schedulePersist();
+    }
+
+    function getBatchTargets() {
+      if (batchScope.value === 'all') return nodes.slice();
+      if (selectedIds.length > 1) return selectedIds.map(getNode).filter(Boolean);
+      return selectedId ? [getNode(selectedId)].filter(Boolean) : [];
+    }
+
+    function applyBatchFontSize() {
+      const targets = getBatchTargets();
+      if (!targets.length) return;
+      const size = Number(batchFontSize.value) || 16;
+      saveState();
+      targets.forEach(node => {
+        node.fontSize = size;
+        renderNode(node);
+      });
+      updateLinks();
+      syncPanel();
+      schedulePersist();
+    }
+
+    function applyBatchModuleSize() {
+      const targets = getBatchTargets();
+      if (!targets.length) return;
+      const width = Math.max(40, Number(batchWidth.value) || 230);
+      const height = Math.max(24, Number(batchHeight.value) || 115);
+      saveState();
+      targets.forEach(node => {
+        node.w = width;
+        node.h = height;
+        renderNode(node);
+      });
+      updateLinks();
+      updateLinkHandles();
+      syncPanel();
+      schedulePersist();
+    }
+
+    function alignAllModules() {
+      if (!nodes.length) return;
+      const gapX = 48;
+      const gapY = 40;
+      const padding = 80;
+      let x = padding;
+      let y = padding;
+      let rowHeight = 0;
+      saveState();
+      nodes.forEach(node => {
+        if (x + node.w > CANVAS_WIDTH - padding && x > padding) {
+          x = padding;
+          y += rowHeight + gapY;
+          rowHeight = 0;
+        }
+        node.x = Math.round(x);
+        node.y = Math.round(Math.min(y, CANVAS_HEIGHT - node.h - padding));
+        renderNode(node);
+        x += node.w + gapX;
+        rowHeight = Math.max(rowHeight, node.h);
+      });
+      updateLinks();
+      updateLinkHandles();
+      syncPanel();
+      schedulePersist();
+    }
+
+    function onNodeClick(event) {
+      event.stopPropagation();
+      const id = Number(event.currentTarget.dataset.nodeId);
+      if (connectMode) {
+        handleConnectClick(id);
+      } else if (formatBrush) {
+        applyFormatBrush(id);
+      } else if (event.ctrlKey || event.metaKey) {
+        return;
+      } else {
+        selectNode(id);
+      }
+    }
+
+    function onNodePointerDown(event) {
+      if (event.target.classList.contains('resize-handle')) return;
+      if (event.target.classList.contains('rotate-handle')) return;
+      const id = Number(event.currentTarget.dataset.nodeId);
+      const node = getNode(id);
+      if (!node || connectMode || editingNodeId === id) return;
+
+      if (event.ctrlKey || event.metaKey) {
+        toggleNodeSelection(id);
+        return;
+      }
+      if (!selectedIds.includes(id)) {
+        selectNode(id);
+      }
+      dragState = {
+        id,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        initialX: node.x,
+        initialY: node.y,
+        group: selectedIds.includes(id)
+          ? selectedIds.map(item => {
+              const selectedNode = getNode(item);
+              return { id: item, x: selectedNode.x, y: selectedNode.y };
+            })
+          : [{ id, x: node.x, y: node.y }],
+        saved: false
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+      window.addEventListener('pointercancel', onWindowPointerUp);
+    }
+
+    function onNodeDoubleClick(event) {
+      event.stopPropagation();
+      if (connectMode) return;
+      const el = event.currentTarget;
+      const id = Number(el.dataset.nodeId);
+      const node = getNode(id);
+      if (!node) return;
+      if (node.type === 'image') return;
+      selectNode(id);
+      startInlineEdit(el, node);
+    }
+
+    function startInlineEdit(el, node) {
+      finishInlineEdit(false);
+      editingNodeId = node.id;
+      const toolbar = document.createElement('div');
+      toolbar.className = 'node-inline-toolbar';
+      const boldButton = document.createElement('button');
+      boldButton.type = 'button';
+      boldButton.className = 'btn';
+      boldButton.textContent = 'B';
+      boldButton.title = '加粗选中文字';
+      toolbar.appendChild(boldButton);
+      el.appendChild(toolbar);
+      const editor = document.createElement('div');
+      editor.className = 'node-editor';
+      editor.contentEditable = 'true';
+      editor.spellcheck = false;
+      editor.setAttribute('role', 'textbox');
+      editor.setAttribute('aria-multiline', 'true');
+      editor.innerHTML = sanitizeHtml(node.text).replace(/\n/g, '<br>');
+      editor.style.fontSize = `${node.fontSize}px`;
+      editor.style.fontFamily = node.fontFamily || 'Microsoft YaHei';
+      editor.style.fontWeight = node.bold ? '700' : '400';
+      el.appendChild(editor);
+      editor.focus();
+      const range = document.createRange();
+      range.selectNodeContents(editor);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+
+      boldButton.addEventListener('mousedown', event => {
+        event.preventDefault();
+        editor.focus();
+        document.execCommand('bold', false);
+      });
+      boldButton.addEventListener('click', event => event.stopPropagation());
+      editor.addEventListener('click', event => event.stopPropagation());
+      editor.addEventListener('pointerdown', event => event.stopPropagation());
+      editor.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'q') {
+          event.preventDefault();
+          document.execCommand('bold', false);
+          return;
+        }
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+          finishInlineEdit(true);
+        }
+        if (event.key === 'Escape') {
+          finishInlineEdit(false);
+        }
+      });
+      editor.addEventListener('blur', () => finishInlineEdit(true));
+    }
+
+    function finishInlineEdit(save) {
+      if (!editingNodeId) return;
+      const id = editingNodeId;
+      const el = document.querySelector(`[data-node-id="${id}"]`);
+      const editor = el?.querySelector('.node-editor');
+      const toolbar = el?.querySelector('.node-inline-toolbar');
+      const node = getNode(id);
+      if (save && editor && node) {
+        saveState();
+        const editorHtml = editor.innerHTML
+          .replace(/<div><br\s*\/?><\/div>/gi, '\n')
+          .replace(/<div>/gi, '\n')
+          .replace(/<\/div>/gi, '')
+          .replace(/<br\s*\/?>(?!$)/gi, '\n');
+        node.text = sanitizeHtml(editorHtml).replace(/^\n/, '');
+        renderNode(node);
+        syncPanel();
+      }
+      if (editor) editor.remove();
+      if (toolbar) toolbar.remove();
+      editingNodeId = null;
+    }
+
+    function onResizePointerDown(event) {
+      event.stopPropagation();
+      const handle = event.currentTarget;
+      const el = handle.closest('.node');
+      const node = getNode(Number(el.dataset.nodeId));
+      if (!node) return;
+
+      selectNode(node.id);
+      resizeState = {
+        id: node.id,
+        pointerId: event.pointerId,
+        dir: handle.dataset.dir,
+        startX: event.clientX,
+        startY: event.clientY,
+        initialX: node.x,
+        initialY: node.y,
+        initialW: node.w,
+        initialH: node.h,
+        saved: false
+      };
+      el.setPointerCapture(event.pointerId);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+      window.addEventListener('pointercancel', onWindowPointerUp);
+    }
+
+    function onRotatePointerDown(event) {
+      event.stopPropagation();
+      const el = event.currentTarget.closest('.node');
+      const node = getNode(Number(el?.dataset.nodeId));
+      if (!node) return;
+      const center = getNodeCenter(node);
+      rotateState = {
+        id: node.id,
+        pointerId: event.pointerId,
+        center,
+        initialRotation: Number(node.rotation) || 0,
+        startAngle: Math.atan2(stagePointFromClient(event.clientX, event.clientY).y - center.y, stagePointFromClient(event.clientX, event.clientY).x - center.x) * 180 / Math.PI,
+        saved: false
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+      window.addEventListener('pointercancel', onWindowPointerUp);
+    }
+
+    function onWindowPointerMove(event) {
+      if (dragState && event.pointerId === dragState.pointerId) {
+        const node = getNode(dragState.id);
+        if (!node) return;
+        if (!dragState.saved) {
+          saveState();
+          dragState.saved = true;
+        }
+        const dx = clientDeltaToStage(event.clientX - dragState.startX);
+        const dy = clientDeltaToStage(event.clientY - dragState.startY);
+        const pos = snapPosition(node, dragState.initialX + dx, dragState.initialY + dy);
+        const snapDx = pos.x - dragState.initialX;
+        const snapDy = pos.y - dragState.initialY;
+        dragState.group.forEach(item => {
+          const groupNode = getNode(item.id);
+          if (!groupNode) return;
+          groupNode.x = Math.max(0, item.x + snapDx);
+          groupNode.y = Math.max(0, item.y + snapDy);
+          renderNode(groupNode);
+        });
+        updateLinks();
+        updateLinkHandles();
+      }
+
+      if (resizeState && event.pointerId === resizeState.pointerId) {
+        const node = getNode(resizeState.id);
+        if (!node) return;
+        if (!resizeState.saved) {
+          saveState();
+          resizeState.saved = true;
+        }
+        const dx = clientDeltaToStage(event.clientX - resizeState.startX);
+        const dy = clientDeltaToStage(event.clientY - resizeState.startY);
+        const rect = resizeRect(resizeState, dx, dy);
+        const snapped = snapRectEdges(node, rect, resizeState.dir);
+        node.x = Math.max(0, snapped.x);
+        node.y = Math.max(0, snapped.y);
+        node.w = snapped.w;
+        node.h = snapped.h;
+        renderNode(node);
+        updateLinks();
+        updateLinkHandles();
+        syncPanel();
+      }
+
+      if (linkHandleState && event.pointerId === linkHandleState.pointerId) {
+        const link = getLink(linkHandleState.linkId);
+        if (!link) return;
+        if (!linkHandleState.saved) {
+          saveState();
+          linkHandleState.saved = true;
+        }
+        setLinkEndpoint(link, linkHandleState.endpoint, event.clientX, event.clientY);
+        updateLinks();
+        updateLinkHandles();
+      }
+
+      if (rotateState && event.pointerId === rotateState.pointerId) {
+        const node = getNode(rotateState.id);
+        if (!node) return;
+        if (!rotateState.saved) {
+          saveState();
+          rotateState.saved = true;
+        }
+        const point = stagePointFromClient(event.clientX, event.clientY);
+        const angle = Math.atan2(point.y - rotateState.center.y, point.x - rotateState.center.x) * 180 / Math.PI;
+        let next = rotateState.initialRotation + angle - rotateState.startAngle;
+        next = Math.round(((next + 180) % 360 + 360) % 360 - 180);
+        node.rotation = next;
+        renderNode(node);
+        updateLinks();
+        updateLinkHandles();
+        syncPanel();
+        schedulePersist();
+      }
+
+      if (linkControlState && event.pointerId === linkControlState.pointerId) {
+        const link = getLink(linkControlState.linkId);
+        if (!link) return;
+        if (!linkControlState.saved) {
+          saveState();
+          linkControlState.saved = true;
+        }
+        if (!Array.isArray(link.points)) link.points = [];
+        const point = stagePointFromClient(event.clientX, event.clientY);
+        link.points[linkControlState.pointIndex] = point;
+        updateLinks();
+        updateLinkHandles();
+        schedulePersist();
+      }
+    }
+
+    function onWindowPointerUp(event) {
+      if (dragState && event.pointerId !== dragState.pointerId) return;
+      if (resizeState && event.pointerId !== resizeState.pointerId) return;
+      if (linkHandleState && event.pointerId !== linkHandleState.pointerId) return;
+      if (rotateState && event.pointerId !== rotateState.pointerId) return;
+      if (linkControlState && event.pointerId !== linkControlState.pointerId) return;
+      dragState = null;
+      resizeState = null;
+      linkHandleState = null;
+      rotateState = null;
+      linkControlState = null;
+      hideGuides();
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerup', onWindowPointerUp);
+      window.removeEventListener('pointercancel', onWindowPointerUp);
+    }
+
+    function snapPosition(node, proposedX, proposedY) {
+      const threshold = 7;
+      let x = proposedX;
+      let y = proposedY;
+      let guideX = null;
+      let guideY = null;
+      const current = {
+        left: proposedX,
+        centerX: proposedX + node.w / 2,
+        right: proposedX + node.w,
+        top: proposedY,
+        centerY: proposedY + node.h / 2,
+        bottom: proposedY + node.h
+      };
+
+      nodes.forEach(other => {
+        if (other.id === node.id) return;
+        const otherPointsX = [
+          { value: other.x, target: 'left' },
+          { value: other.x + other.w / 2, target: 'centerX' },
+          { value: other.x + other.w, target: 'right' }
+        ];
+        const otherPointsY = [
+          { value: other.y, target: 'top' },
+          { value: other.y + other.h / 2, target: 'centerY' },
+          { value: other.y + other.h, target: 'bottom' }
+        ];
+        otherPointsX.forEach(point => {
+          ['left', 'centerX', 'right'].forEach(key => {
+            if (Math.abs(current[key] - point.value) <= threshold && guideX === null) {
+              x += point.value - current[key];
+              guideX = point.value;
+            }
+          });
+        });
+        otherPointsY.forEach(point => {
+          ['top', 'centerY', 'bottom'].forEach(key => {
+            if (Math.abs(current[key] - point.value) <= threshold && guideY === null) {
+              y += point.value - current[key];
+              guideY = point.value;
+            }
+          });
+        });
+      });
+
+      showGuides(guideX, guideY);
+      return { x, y };
+    }
+
+    function resizeRect(state, dx, dy) {
+      const minW = 80;
+      const minH = 44;
+      let x = state.initialX;
+      let y = state.initialY;
+      let w = state.initialW;
+      let h = state.initialH;
+
+      if (state.dir.includes('e')) w = state.initialW + dx;
+      if (state.dir.includes('s')) h = state.initialH + dy;
+      if (state.dir.includes('w')) {
+        x = state.initialX + dx;
+        w = state.initialW - dx;
+      }
+      if (state.dir.includes('n')) {
+        y = state.initialY + dy;
+        h = state.initialH - dy;
+      }
+
+      if (w < minW) {
+        if (state.dir.includes('w')) x = state.initialX + state.initialW - minW;
+        w = minW;
+      }
+      if (h < minH) {
+        if (state.dir.includes('n')) y = state.initialY + state.initialH - minH;
+        h = minH;
+      }
+      return { x, y, w, h };
+    }
+
+    function snapRectEdges(node, rect, dir) {
+      const threshold = 9;
+      let { x, y, w, h } = rect;
+      let guideX = null;
+      let guideY = null;
+      const currentX = dir.includes('w')
+        ? { left: x }
+        : dir.includes('e')
+          ? { right: x + w }
+          : { left: x, center: x + w / 2, right: x + w };
+      const currentY = dir.includes('n')
+        ? { top: y }
+        : dir.includes('s')
+          ? { bottom: y + h }
+          : { top: y, center: y + h / 2, bottom: y + h };
+
+      nodes.forEach(other => {
+        if (other.id === node.id) return;
+        const pointsX = [other.x, other.x + other.w / 2, other.x + other.w];
+        const pointsY = [other.y, other.y + other.h / 2, other.y + other.h];
+        pointsX.forEach(point => {
+          Object.entries(currentX).forEach(([key, value]) => {
+            if (guideX !== null || Math.abs(value - point) > threshold) return;
+            const delta = point - value;
+            if (key === 'left') {
+              x += delta;
+              w -= delta;
+            } else if (key === 'center') {
+              x += delta;
+            } else {
+              w += delta;
+            }
+            guideX = point;
+          });
+        });
+        pointsY.forEach(point => {
+          Object.entries(currentY).forEach(([key, value]) => {
+            if (guideY !== null || Math.abs(value - point) > threshold) return;
+            const delta = point - value;
+            if (key === 'top') {
+              y += delta;
+              h -= delta;
+            } else if (key === 'center') {
+              y += delta;
+            } else {
+              h += delta;
+            }
+            guideY = point;
+          });
+        });
+      });
+
+      showGuides(guideX, guideY);
+      return {
+        x,
+        y,
+        w: Math.max(80, w),
+        h: Math.max(44, h)
+      };
+    }
+
+    function showGuides(x, y) {
+      guideV.style.display = x === null ? 'none' : 'block';
+      guideH.style.display = y === null ? 'none' : 'block';
+      if (x !== null) guideV.style.left = `${x}px`;
+      if (y !== null) guideH.style.top = `${y}px`;
+    }
+
+    function hideGuides() {
+      guideV.style.display = 'none';
+      guideH.style.display = 'none';
+    }
+
+    function handleConnectClick(id) {
+      if (!connectFrom) {
+        connectFrom = id;
+        renderAllNodes();
+        updateModeLabel();
+        return;
+      }
+      if (connectFrom !== id && !links.some(link => link.from === connectFrom && link.to === id)) {
+        saveState();
+        links.push(ensureLinkId({ from: connectFrom, to: id, color: currentLineColor, style: currentLineStyle, width: currentLineWidth, arrowStyle: currentArrowStyle }));
+      }
+      connectMode = true;
+      connectFrom = id;
+      startConnectBtn.classList.add('primary');
+      renderAllNodes();
+      updateLinks();
+      updateModeLabel();
+    }
+
+    function getNodeFormat(node) {
+      return {
+        fill: node.fill,
+        border: node.border,
+        radius: node.radius,
+        fontSize: node.fontSize,
+        fontFamily: node.fontFamily || 'Microsoft YaHei',
+        bold: Boolean(node.bold),
+        rotation: node.rotation ?? 0,
+        textColor: node.textColor || '#1f2933',
+        shapeType: node.shapeType || 'roundRect',
+        type: node.type || 'process'
+      };
+    }
+
+    function toggleFormatBrush() {
+      const node = getNode(selectedId);
+      if (!node) return;
+      formatBrush = getNodeFormat(node);
+      formatBrushBtn.classList.add('active');
+      updateModeLabel();
+    }
+
+    function cancelFormatBrush() {
+      formatBrush = null;
+      formatBrushBtn.classList.remove('active');
+      updateModeLabel();
+    }
+
+    function applyFormatBrush(targetId) {
+      if (!formatBrush) return false;
+      const node = getNode(targetId);
+      if (!node) return false;
+      saveState();
+      Object.assign(node, formatBrush);
+      renderNode(node);
+      updateLinks();
+      syncPanel();
+      schedulePersist();
+      return true;
+    }
+
+    function duplicateSelectedNodes() {
+      const targets = selectedIds.length ? selectedIds.map(getNode).filter(Boolean) : (selectedId ? [getNode(selectedId)].filter(Boolean) : []);
+      if (!targets.length) return;
+      saveState();
+      const newIds = [];
+      targets.forEach(source => {
+        const copy = {
+          ...source,
+          id: nextId++,
+          x: Math.min(CANVAS_WIDTH - source.w, source.x + 48),
+          y: Math.min(CANVAS_HEIGHT - source.h, source.y + 48)
+        };
+        nodes.push(copy);
+        newIds.push(copy.id);
+        renderNode(copy);
+      });
+      const idMap = new Map(targets.map((source, index) => [source.id, newIds[index]]));
+      links.forEach(link => {
+        if (!idMap.has(link.from) || !idMap.has(link.to)) return;
+        links.push(ensureLinkId({
+          ...link,
+          id: undefined,
+          from: idMap.get(link.from),
+          to: idMap.get(link.to)
+        }));
+      });
+      selectedIds = newIds;
+      selectedId = newIds[newIds.length - 1] ?? null;
+      selectedLinkId = null;
+      selectAllMode = false;
+      renderAllNodes();
+      updateLinks();
+      syncPanel();
+      schedulePersist();
+    }
+
+    function clearCanvas() {
+      saveState();
+      nodes.forEach(node => {
+        const el = document.querySelector(`[data-node-id="${node.id}"]`);
+        if (el) el.remove();
+      });
+      nodes = [];
+      links = [];
+      selectedId = null;
+      selectedIds = [];
+      selectedLinkId = null;
+      selectAllMode = false;
+      connectFrom = null;
+      editingNodeId = null;
+      cancelFormatBrush();
+      updateLinks();
+      syncPanel();
+      updateLinkHandles();
+      hideLinkControlPoints();
+      schedulePersist();
+      notify('已清空，可 Ctrl+Z 撤销');
+    }
+
+    function deleteSelection() {
+      if (!selectedId && !selectedLinkId && !selectAllMode && selectedIds.length === 0) return;
+      saveState();
+      if (selectAllMode) {
+        document.querySelectorAll('.node').forEach(el => el.remove());
+        nodes = [];
+        links = [];
+        selectAllMode = false;
+        selectedIds = [];
+        hideLinkHandles();
+      } else if (selectedLinkId) {
+        links = links.filter(link => link.id !== selectedLinkId);
+        selectedLinkId = null;
+        hideLinkHandles();
+      } else if (selectedIds.length > 1) {
+        selectedIds.forEach(id => {
+          const el = document.querySelector(`[data-node-id="${id}"]`);
+          if (el) el.remove();
+        });
+        nodes = nodes.filter(node => !selectedIds.includes(node.id));
+        links = links.filter(link => !selectedIds.includes(link.from) && !selectedIds.includes(link.to));
+        selectedIds = [];
+        selectedId = null;
+        hideLinkHandles();
+      } else {
+        const el = document.querySelector(`[data-node-id="${selectedId}"]`);
+        if (el) el.remove();
+        nodes = nodes.filter(node => node.id !== selectedId);
+        links = links.filter(link => link.from !== selectedId && link.to !== selectedId);
+        selectedId = null;
+        connectFrom = null;
+        editingNodeId = null;
+      }
+      updateLinks();
+      syncPanel();
+      updateModeLabel();
+    }
+
+    const chemicalNameMap = {
+      '过氧化氢': 'H<sub>2</sub>O<sub>2</sub>',
+      '二氧化碳': 'CO<sub>2</sub>',
+      '一氧化碳': 'CO',
+      '二氧化硫': 'SO<sub>2</sub>',
+      '三氧化硫': 'SO<sub>3</sub>',
+      '二氧化氮': 'NO<sub>2</sub>',
+      '一氧化氮': 'NO',
+      '氢氧化钠': 'NaOH',
+      '氢氧化钾': 'KOH',
+      '氢氧化钙': 'Ca(OH)<sub>2</sub>',
+      '氢氧化钡': 'Ba(OH)<sub>2</sub>',
+      '氢氧化镁': 'Mg(OH)<sub>2</sub>',
+      '氢氧化铝': 'Al(OH)<sub>3</sub>',
+      '硫酸钠': 'Na<sub>2</sub>SO<sub>4</sub>',
+      '硫酸钾': 'K<sub>2</sub>SO<sub>4</sub>',
+      '硫酸钙': 'CaSO<sub>4</sub>',
+      '硫酸镁': 'MgSO<sub>4</sub>',
+      '硫酸铜': 'CuSO<sub>4</sub>',
+      '硫酸亚铁': 'FeSO<sub>4</sub>',
+      '硫酸铁': 'Fe<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>',
+      '硫酸': 'H<sub>2</sub>SO<sub>4</sub>',
+      '盐酸': 'HCl',
+      '硝酸钠': 'NaNO<sub>3</sub>',
+      '硝酸钾': 'KNO<sub>3</sub>',
+      '硝酸银': 'AgNO<sub>3</sub>',
+      '硝酸钙': 'Ca(NO<sub>3</sub>)<sub>2</sub>',
+      '硝酸': 'HNO<sub>3</sub>',
+      '碳酸钠': 'Na<sub>2</sub>CO<sub>3</sub>',
+      '碳酸氢钠': 'NaHCO<sub>3</sub>',
+      '碳酸钙': 'CaCO<sub>3</sub>',
+      '碳酸钾': 'K<sub>2</sub>CO<sub>3</sub>',
+      '碳酸': 'H<sub>2</sub>CO<sub>3</sub>',
+      '氯化钠': 'NaCl',
+      '氯化钾': 'KCl',
+      '氯化钙': 'CaCl<sub>2</sub>',
+      '氯化镁': 'MgCl<sub>2</sub>',
+      '氯化铝': 'AlCl<sub>3</sub>',
+      '氯化铁': 'FeCl<sub>3</sub>',
+      '氯化亚铁': 'FeCl<sub>2</sub>',
+      '氯化铜': 'CuCl<sub>2</sub>',
+      '氧化钙': 'CaO',
+      '氧化镁': 'MgO',
+      '氧化铝': 'Al<sub>2</sub>O<sub>3</sub>',
+      '氧化铁': 'Fe<sub>2</sub>O<sub>3</sub>',
+      '氧化亚铁': 'FeO',
+      '氧化铜': 'CuO',
+      '氧化钠': 'Na<sub>2</sub>O',
+      '四氧化二钒': 'V<sub>2</sub>O<sub>4</sub>',
+      '五氧化二钒': 'V<sub>2</sub>O<sub>5</sub>',
+      '三氧化二钒': 'V<sub>2</sub>O<sub>3</sub>',
+      '偏钒酸铵': 'NH<sub>4</sub>VO<sub>3</sub>',
+      '高锰酸钾': 'KMnO<sub>4</sub>',
+      '锰酸钾': 'K<sub>2</sub>MnO<sub>4</sub>',
+      '氯酸钾': 'KClO<sub>3</sub>',
+      '水': 'H<sub>2</sub>O',
+      '氧气': 'O<sub>2</sub>',
+      '氢气': 'H<sub>2</sub>',
+      '氮气': 'N<sub>2</sub>',
+      '氯气': 'Cl<sub>2</sub>',
+      '氨气': 'NH<sub>3</sub>',
+      '甲烷': 'CH<sub>4</sub>',
+      '乙醇': 'C<sub>2</sub>H<sub>5</sub>OH',
+      '葡萄糖': 'C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>',
+      '铁离子': 'Fe<sup>3+</sup>',
+      '亚铁离子': 'Fe<sup>2+</sup>',
+      '铜离子': 'Cu<sup>2+</sup>',
+      '钠离子': 'Na<sup>+</sup>',
+      '钾离子': 'K<sup>+</sup>',
+      '钙离子': 'Ca<sup>2+</sup>',
+      '镁离子': 'Mg<sup>2+</sup>'
+    };
+
+    const equipmentNames = [
+      '水热釜', '反应釜', '高压釜', '管式炉', '马弗炉', '箱式炉', '真空炉', '管炉',
+      '高温炉', '电炉', '烘箱', '干燥箱', '真空干燥箱', '烧杯', '三口烧瓶',
+      '圆底烧瓶', '烧瓶', '坩埚', '球磨机', '离心机', '搅拌器', '磁力搅拌器',
+      '超声清洗器', '超声仪', '反应器', '过滤器', '滴定管', '分液漏斗'
+    ];
+
+    function parseReactionSections() {
+      const text = flowText.value.trim();
+      if (!text) return { rawMaterials: [], equipment: [], products: [] };
+      const dictionary = getChemicalDictionary();
+      const rawMaterials = [];
+      const products = [];
+      splitReactionSentences(text).forEach(sentence => {
+        const match = sentence.match(/^(.*?)(?:反应生成|反应得到|生成|得到|产生|制得|获得)(.+)$/);
+        const rawText = match ? match[1] : sentence;
+        const productText = match ? match[2] : '';
+        mergeChemicalItems(rawMaterials, extractChemicals(rawText, dictionary));
+        mergeChemicalItems(products, extractChemicals(productText, dictionary));
+      });
+      const equipment = extractEquipment(text);
+      return {
+        rawMaterials: rawMaterials.length ? rawMaterials : extractChemicals(text, dictionary).filter(item => !products.some(product => product.name === item.name)),
+        equipment: equipment.length ? equipment : [{ name: '未指定设备', text: '未指定设备' }],
+        products
+      };
+    }
+
+    function splitReactionSentences(text) {
+      return text
+        .replace(/；|;|。/g, '\n')
+        .split(/\r?\n/)
+        .map(sentence => sentence.trim())
+        .filter(Boolean);
+    }
+
+    function mergeChemicalItems(target, items) {
+      items.forEach(item => {
+        if (!target.some(existing => existing.name === item.name || existing.text === item.text)) {
+          target.push(item);
+        }
+      });
+    }
+
+    function extractChemicals(text, dictionary) {
+      const found = [];
+      const names = Object.keys(dictionary).sort((a, b) => b.length - a.length);
+      names.forEach(name => {
+        if (text.includes(name) && !found.some(item => item.name === name)) {
+          found.push({ name, text: dictionary[name] });
+        }
+      });
+      extractPlainFormulas(text).forEach(formula => {
+        const converted = autoSubscriptPlainFormula(formula);
+        if (!found.some(item => item.text === converted)) {
+          found.push({ name: formula, text: converted });
+        }
+      });
+      return found;
+    }
+
+    function extractPlainFormulas(text) {
+      const matches = text.match(/\b(?:[A-Z][a-z]?\d*){2,}(?:\([A-Za-z0-9]+\)\d*)?\b/g);
+      return matches || [];
+    }
+
+    function extractEquipment(text) {
+      return equipmentNames
+        .filter(name => text.includes(name))
+        .map(name => ({ name, text: name }));
+    }
+
+    function convertChemistryText(value) {
+      let result = value;
+      const dictionary = getChemicalDictionary();
+      const names = Object.keys(dictionary).sort((a, b) => b.length - a.length);
+      names.forEach(name => {
+        result = result.replaceAll(name, dictionary[name]);
+      });
+      return autoSubscriptPlainFormula(result)
+        .replace(/和|与/g, ' + ')
+        .replace(/\s*\+\s*/g, ' + ');
+    }
+
+    function getChemicalDictionary() {
+      return { ...chemicalNameMap, ...customChemicalNameMap };
+    }
+
+    function parseCustomDictionaryText(value) {
+      const entries = {};
+      value.split(/\r?\n/).forEach(line => {
+        const clean = line.trim();
+        if (!clean) return;
+        const match = clean.match(/^(.+?)(?:=|＝|:|：)(.+)$/);
+        if (!match) return;
+        const name = match[1].trim();
+        const formula = match[2].trim();
+        if (!name || !formula) return;
+        entries[name] = autoSubscriptPlainFormula(formula);
+      });
+      return entries;
+    }
+
+    function renderCustomDictionary() {
+      if (!customDictionary) return;
+      customDictionary.value = Object.entries(customChemicalNameMap)
+        .map(([name, formula]) => `${name} = ${formula.replace(/<sub>(.*?)<\/sub>/g, '$1').replace(/<sup>(.*?)<\/sup>/g, '^$1')}`)
+        .join('\n');
+    }
+
+    function saveCustomDictionary() {
+      if (!customDictionary) return;
+      saveState();
+      customChemicalNameMap = parseCustomDictionaryText(customDictionary.value);
+      renderCustomDictionary();
+      persistState();
+    }
+
+    function clearCustomDictionary() {
+      saveState();
+      customChemicalNameMap = {};
+      renderCustomDictionary();
+      persistState();
+    }
+
+    function autoSubscriptPlainFormula(value) {
+      return value.replace(/([A-Z][a-z]?|\)|\])(\d+)/g, '$1<sub>$2</sub>');
+    }
+
+    function buildFlow(options = {}) {
+      const sections = parseReactionSections();
+      if (!sections.rawMaterials.length && !sections.equipment.length && !sections.products.length) return;
+      if (!options.append) {
+        clearCanvas();
+      } else {
+        saveState();
+      }
+      connectMode = false;
+      connectFrom = null;
+      startConnectBtn.classList.remove('primary');
+
+      const startY = options.append ? 180 + Math.ceil(nodes.length / 3) * 150 : 180;
+      const created = createReactionSplitNodes(sections, startY);
+      updateLinks();
+      updateModeLabel();
+      if (created[0]) selectNode(created[0].id);
+    }
+
+    function createReactionSplitNodes(sections, startY) {
+      const rawX = 180;
+      const equipmentX = 560;
+      const productX = 980;
+      const gapY = 115;
+      const rawNodes = createCategoryNodes(sections.rawMaterials, rawX, startY, '#e8f6ff', '#6fa4c8');
+      const equipmentNodes = createCategoryNodes(sections.equipment, equipmentX, startY, '#fff7ed', '#ea580c');
+      const productNodes = createCategoryNodes(sections.products, productX, startY, '#f0fdf4', '#16a34a');
+      const middleNodes = equipmentNodes.length ? equipmentNodes : [];
+      rawNodes.forEach(raw => {
+        middleNodes.forEach(device => {
+        links.push(ensureLinkId({ from: raw.id, to: device.id, color: currentLineColor, style: currentLineStyle, width: currentLineWidth, arrowStyle: currentArrowStyle }));
+        });
+      });
+      middleNodes.forEach(device => {
+        productNodes.forEach(product => {
+          links.push(ensureLinkId({ from: device.id, to: product.id, color: currentLineColor, style: currentLineStyle, width: currentLineWidth, arrowStyle: currentArrowStyle }));
+        });
+      });
+      if (!middleNodes.length && productNodes.length) {
+        rawNodes.forEach(raw => productNodes.forEach(product => {
+          links.push(ensureLinkId({ from: raw.id, to: product.id, color: currentLineColor, style: currentLineStyle, width: currentLineWidth, arrowStyle: currentArrowStyle }));
+        }));
+      }
+      return [...rawNodes, ...middleNodes, ...productNodes];
+
+      function createCategoryNodes(items, x, y, fill, border) {
+        return items.map((item, index) => addNode({
+          x,
+          y: y + index * gapY,
+          w: 230,
+          h: 115,
+          fontSize: 25,
+          text: item.text,
+          fill,
+          border
+        }));
+      }
+    }
+
+    function updateLinks() {
+      [...linksSvg.querySelectorAll('path.link')].forEach(path => path.remove());
+      links = links.filter(link => getNode(link.from) && getNode(link.to));
+
+      links.forEach(link => {
+        ensureLinkId(link);
+        const points = getLinkPoints(link);
+        if (!points.length) return;
+        const theme = themes[currentTheme] || themes.fresh;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('class', 'link');
+        path.classList.toggle('selected', selectedLinkId === link.id || selectAllMode);
+        path.dataset.linkId = link.id;
+        path.setAttribute('stroke', link.color || currentLineColor || theme.line);
+        path.style.strokeWidth = normalizeLineWidth(link.width ?? currentLineWidth);
+        path.setAttribute('stroke-dasharray', dashForStyle(link.style || currentLineStyle));
+        path.setAttribute('d', pointsToPath(points));
+        const arrow = normalizeArrowStyle(link.arrowStyle || currentArrowStyle);
+        const marker = createArrowMarker(link.color || currentLineColor || theme.line);
+        if (arrow === 'end' || arrow === 'both') path.setAttribute('marker-end', marker);
+        if (arrow === 'both') path.setAttribute('marker-start', marker);
+        path.addEventListener('click', event => {
+          event.stopPropagation();
+          selectLink(link.id);
+        });
+        linksSvg.appendChild(path);
+      });
+    }
+
+    function createArrowMarker(color) {
+      const id = `arrow-${color.replace('#', '')}`;
+      if (!document.getElementById(id)) {
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+        marker.setAttribute('id', id);
+        marker.setAttribute('markerWidth', '10');
+        marker.setAttribute('markerHeight', '10');
+        marker.setAttribute('refX', '9');
+        marker.setAttribute('refY', '3');
+        marker.setAttribute('orient', 'auto');
+        marker.setAttribute('markerUnits', 'strokeWidth');
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrow.setAttribute('d', 'M0,0 L0,6 L9,3 z');
+        arrow.setAttribute('fill', color);
+        marker.appendChild(arrow);
+        linksSvg.querySelector('defs').appendChild(marker);
+      }
+      return `url(#${id})`;
+    }
+
+    function dashForStyle(style) {
+      if (style === 'dashed') return '9 7';
+      if (style === 'dotted') return '2 7';
+      return '';
+    }
+
+    function getOrthogonalLinkPoints(from, to) {
+      const fromCenter = getNodeCenter(from);
+      const toCenter = getNodeCenter(to);
+      const dx = toCenter.x - fromCenter.x;
+      const dy = toCenter.y - fromCenter.y;
+      let start;
+      let end;
+
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        if (dx >= 0) {
+          start = anchorToPoint(from, { side: 'right', t: .5 });
+          end = anchorToPoint(to, { side: 'left', t: .5 });
+        } else {
+          start = anchorToPoint(from, { side: 'left', t: .5 });
+          end = anchorToPoint(to, { side: 'right', t: .5 });
+        }
+        const midX = (start.x + end.x) / 2;
+        return [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end];
+      }
+
+      if (dy >= 0) {
+        start = anchorToPoint(from, { side: 'bottom', t: .5 });
+        end = anchorToPoint(to, { side: 'top', t: .5 });
+      } else {
+        start = anchorToPoint(from, { side: 'top', t: .5 });
+        end = anchorToPoint(to, { side: 'bottom', t: .5 });
+      }
+      const midY = (start.y + end.y) / 2;
+      return [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+    }
+
+    function getLinkPoints(link) {
+      const from = getNode(link.from);
+      const to = getNode(link.to);
+      if (!from || !to) return [];
+      const base = (!link.startAnchor || !link.endAnchor) ? getOrthogonalLinkPoints(from, to) : null;
+      const start = base ? base[0] : anchorToPoint(from, link.startAnchor);
+      const end = base ? base[base.length - 1] : anchorToPoint(to, link.endAnchor);
+      if (Array.isArray(link.points) && link.points.length) {
+        return [start, ...link.points.map(point => ({ x: point.x, y: point.y })), end];
+      }
+      if (base) return base;
+      if (link.startAnchor.side === 'left' || link.startAnchor.side === 'right') {
+        const midX = (start.x + end.x) / 2;
+        return [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end];
+      }
+      const midY = (start.y + end.y) / 2;
+      return [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+    }
+
+    function anchorToPoint(node, anchor) {
+      const t = Math.max(0, Math.min(1, anchor.t ?? .5));
+      let point;
+      if (anchor.side === 'left') point = { x: node.x, y: node.y + node.h * t };
+      else if (anchor.side === 'right') point = { x: node.x + node.w, y: node.y + node.h * t };
+      else if (anchor.side === 'top') point = { x: node.x + node.w * t, y: node.y };
+      else point = { x: node.x + node.w * t, y: node.y + node.h };
+      return rotatePoint(point, getNodeCenter(node), node.rotation);
+    }
+
+    function pointToAnchor(node, x, y) {
+      const stageRect = stage.getBoundingClientRect();
+      const point = rotatePoint({
+        x: (x - stageRect.left) / canvasZoom,
+        y: (y - stageRect.top) / canvasZoom
+      }, getNodeCenter(node), -(Number(node.rotation) || 0));
+      const sx = point.x;
+      const sy = point.y;
+      const distances = [
+        { side: 'left', value: Math.abs(sx - node.x), t: (sy - node.y) / node.h },
+        { side: 'right', value: Math.abs(sx - (node.x + node.w)), t: (sy - node.y) / node.h },
+        { side: 'top', value: Math.abs(sy - node.y), t: (sx - node.x) / node.w },
+        { side: 'bottom', value: Math.abs(sy - (node.y + node.h)), t: (sx - node.x) / node.w }
+      ].sort((a, b) => a.value - b.value)[0];
+      return { side: distances.side, t: Math.max(0, Math.min(1, distances.t)) };
+    }
+
+    function setLinkEndpoint(link, endpoint, clientX, clientY) {
+      const node = getNode(endpoint === 'start' ? link.from : link.to);
+      if (!node) return;
+      link[endpoint === 'start' ? 'startAnchor' : 'endAnchor'] = pointToAnchor(node, clientX, clientY);
+    }
+
+    function pointsToPath(points) {
+      return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+    }
+
+    function updateLinkHandles() {
+      const link = getLink(selectedLinkId);
+      if (!link) {
+        hideLinkHandles();
+        return;
+      }
+      const points = getLinkPoints(link);
+      if (!points.length) {
+        hideLinkHandles();
+        return;
+      }
+      positionLinkHandle(linkStartHandle, points[0]);
+      positionLinkHandle(linkEndHandle, points[points.length - 1]);
+      renderLinkControlPoints(link, points);
+    }
+
+    function positionLinkHandle(handle, point) {
+      handle.style.left = `${point.x}px`;
+      handle.style.top = `${point.y}px`;
+      handle.style.display = 'block';
+    }
+
+    function hideLinkHandles() {
+      linkStartHandle.style.display = 'none';
+      linkEndHandle.style.display = 'none';
+      hideLinkControlPoints();
+    }
+
+    function hideLinkControlPoints() {
+      stage.querySelectorAll('.link-control-point').forEach(point => point.remove());
+    }
+
+    function renderLinkControlPoints(link, points) {
+      hideLinkControlPoints();
+      const inner = points.slice(1, -1);
+      inner.forEach((point, index) => {
+        const handle = document.createElement('div');
+        handle.className = 'link-control-point';
+        handle.dataset.linkId = link.id;
+        handle.dataset.pointIndex = index;
+        handle.style.left = `${point.x}px`;
+        handle.style.top = `${point.y}px`;
+        handle.style.display = 'block';
+        handle.addEventListener('pointerdown', onLinkControlPointerDown);
+        stage.appendChild(handle);
+      });
+    }
+
+    function stagePointFromClient(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left) / canvasZoom,
+        y: (clientY - rect.top) / canvasZoom
+      };
+    }
+
+    function onLinkControlPointerDown(event) {
+      event.stopPropagation();
+      const link = getLink(event.currentTarget.dataset.linkId);
+      if (!link) return;
+      if (!Array.isArray(link.points) || !link.points.length) {
+        link.points = getLinkPoints(link).slice(1, -1).map(point => ({ x: point.x, y: point.y }));
+      }
+      linkControlState = {
+        linkId: link.id,
+        pointIndex: Number(event.currentTarget.dataset.pointIndex),
+        pointerId: event.pointerId,
+        saved: false
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+      window.addEventListener('pointercancel', onWindowPointerUp);
+    }
+
+    function onLinkHandlePointerDown(event) {
+      event.stopPropagation();
+      const link = getLink(selectedLinkId);
+      if (!link) return;
+      linkHandleState = {
+        linkId: link.id,
+        endpoint: event.currentTarget === linkStartHandle ? 'start' : 'end',
+        pointerId: event.pointerId,
+        saved: false
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+      window.addEventListener('pointercancel', onWindowPointerUp);
+    }
+
+    function rememberTextSelection() {
+      if (document.activeElement !== nodeText) return;
+      textSelectionRange = {
+        start: nodeText.selectionStart,
+        end: nodeText.selectionEnd
+      };
+    }
+
+    function wrapSelection(tag) {
+      const range = textSelectionRange || { start: nodeText.selectionStart, end: nodeText.selectionEnd };
+      const start = range.start;
+      const end = range.end;
+      const selected = nodeText.value.slice(start, end) || (tag === 'sub' ? '2' : '+');
+      const insert = `<${tag}>${selected}</${tag}>`;
+      nodeText.setRangeText(insert, start, end, 'end');
+      nodeText.dispatchEvent(new Event('input'));
+      textSelectionRange = { start: start + insert.length, end: start + insert.length };
+      nodeText.focus();
+    }
+
+    function toggleBoldSelection() {
+      const range = textSelectionRange || { start: nodeText.selectionStart, end: nodeText.selectionEnd };
+      const start = range.start;
+      const end = range.end;
+      if (start === end) {
+        nodeText.focus();
+        return;
+      }
+      const value = nodeText.value;
+      const selected = value.slice(start, end);
+      const open = '<strong>';
+      const close = '</strong>';
+      const hasWrapper = value.slice(Math.max(0, start - open.length), start).toLowerCase() === open
+        && value.slice(end, end + close.length).toLowerCase() === close;
+      if (hasWrapper) {
+        nodeText.value = value.slice(0, start - open.length) + selected + value.slice(end + close.length);
+        nodeText.setSelectionRange(start - open.length, end - open.length);
+      } else {
+        nodeText.value = value.slice(0, start) + open + selected + close + value.slice(end);
+        nodeText.setSelectionRange(start + open.length, end + open.length);
+      }
+      nodeText.dispatchEvent(new Event('input'));
+      nodeText.focus();
+      textSelectionRange = {
+        start: nodeText.selectionStart,
+        end: nodeText.selectionEnd
+      };
+    }
+
+    function autoSubscriptFormula(value) {
+      return value
+        .replace(/<\/?sub>/g, '')
+        .replace(/([A-Za-z\)\]])(\d+)/g, '$1<sub>$2</sub>');
+    }
+
+    function roundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.2) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const size = 8 + normalizeLineWidth(width);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - size * Math.cos(angle - Math.PI / 6), y2 - size * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - size * Math.cos(angle + Math.PI / 6), y2 - size * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function decodeHtml(value) {
+      const textarea = document.createElement('textarea');
+      textarea.innerHTML = value;
+      return textarea.value;
+    }
+
+    function tokenizeText(value) {
+      const source = sanitizeHtml(value).replace(/\n/g, '<br>');
+      const parts = source.split(/(<\/?sub>|<\/?sup>|<\/?strong>|<\/?b>|<br\s*\/?>)/i);
+      let mode = 'normal';
+      let bold = false;
+      const tokens = [];
+      parts.forEach(part => {
+        if (!part) return;
+        const lower = part.toLowerCase();
+        if (lower === '<sub>') {
+          mode = 'sub';
+        } else if (lower === '<sup>') {
+          mode = 'sup';
+        } else if (lower === '</sub>' || lower === '</sup>') {
+          mode = 'normal';
+        } else if (lower === '<strong>' || lower === '<b>') {
+          bold = true;
+        } else if (lower === '</strong>' || lower === '</b>') {
+          bold = false;
+        } else if (lower.startsWith('<br')) {
+          tokens.push({ text: '\n', mode: 'normal' });
+        } else {
+          const decoded = decodeHtml(part);
+          decoded.split(/(\d+(?:\.\d+)?)/).filter(Boolean).forEach(text => {
+            tokens.push({ text, mode, bold, isNumber: /^\d/.test(text) });
+          });
+        }
+      });
+      return tokens;
+    }
+
+    function getTokenFont(token, fontSize, bold = false, fontFamily = 'Microsoft YaHei') {
+      const size = token.mode === 'normal' ? fontSize : Math.round(fontSize * .72);
+      const family = fontFamily || 'Microsoft YaHei';
+      return `${bold || token.bold ? '700 ' : ''}${size}px "${family}", sans-serif`;
+    }
+
+    function layoutText(ctx, text, maxWidth, fontSize, bold = false, fontFamily = 'Microsoft YaHei') {
+      const tokens = tokenizeText(text);
+      const lines = [[]];
+      let currentWidth = 0;
+
+      tokens.forEach(token => {
+        if (token.text === '\n') {
+          lines.push([]);
+          currentWidth = 0;
+          return;
+        }
+        const chars = [...token.text];
+        chars.forEach(char => {
+          const part = { ...token, text: char };
+          ctx.font = getTokenFont(part, fontSize, bold, fontFamily);
+          const width = ctx.measureText(char).width;
+          if (currentWidth + width > maxWidth && lines[lines.length - 1].length) {
+            lines.push([]);
+            currentWidth = 0;
+          }
+          lines[lines.length - 1].push({ ...part, width });
+          currentWidth += width;
+        });
+      });
+
+      return lines;
+    }
+
+    function drawRichText(ctx, node) {
+      const offsetX = node._drawOffsetX || 0;
+      const offsetY = node._drawOffsetY || 0;
+      const maxWidth = Math.max(20, node.w - 22);
+      const lineHeight = node.fontSize * 1.35;
+      const fontFamily = node.fontFamily || 'Microsoft YaHei';
+      const lines = layoutText(ctx, node.text, maxWidth, node.fontSize, Boolean(node.bold), fontFamily);
+      const totalHeight = lines.length * lineHeight;
+      let y = offsetY + node.y + (node.h - totalHeight) / 2 + node.fontSize;
+
+      ctx.fillStyle = node.textColor || '#1f2933';
+      ctx.textBaseline = 'alphabetic';
+      lines.forEach(line => {
+        const width = line.reduce((sum, token) => sum + token.width, 0);
+        let x = offsetX + node.x + (node.w - width) / 2;
+        line.forEach(token => {
+          ctx.font = getTokenFont(token, node.fontSize, Boolean(node.bold), fontFamily);
+          const offset = token.mode === 'sub' ? node.fontSize * .28 : token.mode === 'sup' ? -node.fontSize * .42 : 0;
+          ctx.fillText(token.text, x, y + offset);
+          x += token.width;
+        });
+        y += lineHeight;
+      });
+    }
+
+    function drawNodeShape(ctx, node) {
+      const offsetX = node._drawOffsetX || 0;
+      const offsetY = node._drawOffsetY || 0;
+      const x = node.x + offsetX;
+      const y = node.y + offsetY;
+      if (node.shapeType === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(x + node.w / 2, y);
+        ctx.lineTo(x + node.w, y + node.h / 2);
+        ctx.lineTo(x + node.w / 2, y + node.h);
+        ctx.lineTo(x, y + node.h / 2);
+        ctx.closePath();
+        return;
+      }
+      if (node.shapeType === 'parallelogram') {
+        const skew = Math.min(node.w * .22, 36);
+        ctx.beginPath();
+        ctx.moveTo(x + skew, y);
+        ctx.lineTo(x + node.w, y);
+        ctx.lineTo(x + node.w - skew, y + node.h);
+        ctx.lineTo(x, y + node.h);
+        ctx.closePath();
+        return;
+      }
+      if (node.shapeType === 'hexagon') {
+        const cut = node.w * .18;
+        ctx.beginPath();
+        ctx.moveTo(x + cut, y);
+        ctx.lineTo(x + node.w - cut, y);
+        ctx.lineTo(x + node.w, y + node.h / 2);
+        ctx.lineTo(x + node.w - cut, y + node.h);
+        ctx.lineTo(x + cut, y + node.h);
+        ctx.lineTo(x, y + node.h / 2);
+        ctx.closePath();
+        return;
+      }
+      if (node.shapeType === 'document') {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + node.w, y);
+        ctx.lineTo(x + node.w, y + node.h - 12);
+        ctx.quadraticCurveTo(x + node.w * .75, y + node.h + 10, x + node.w / 2, y + node.h - 4);
+        ctx.quadraticCurveTo(x + node.w * .25, y + node.h - 18, x, y + node.h - 4);
+        ctx.closePath();
+        return;
+      }
+      roundedRect(ctx, x, y, node.w, node.h, node.shapeType === 'circle' ? Math.min(node.w, node.h) / 2 : node.radius);
+    }
+
+    function drawRotatedNode(ctx, node) {
+      const rotation = Number(node.rotation) || 0;
+      const center = getNodeCenter(node);
+      ctx.save();
+      if (rotation) {
+        ctx.translate(center.x, center.y);
+        ctx.rotate(rotation * Math.PI / 180);
+        ctx.translate(-center.x, -center.y);
+      }
+      if (node.type === 'image') {
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, .14)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
+        drawNodeShape(ctx, node);
+        ctx.fillStyle = node.fill || '#ffffff';
+        ctx.fill();
+        ctx.restore();
+
+        drawNodeShape(ctx, node);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = node.border || '#cbd5e1';
+        ctx.stroke();
+
+        const domImage = document.querySelector(`[data-node-id="${node.id}"] .node-image img`);
+        if (domImage && domImage.complete && domImage.naturalWidth && domImage.naturalHeight) {
+          const padding = 8;
+          const maxWidth = Math.max(1, node.w - padding * 2);
+          const maxHeight = Math.max(1, node.h - padding * 2);
+          const ratio = Math.min(maxWidth / domImage.naturalWidth, maxHeight / domImage.naturalHeight, 1);
+          const width = domImage.naturalWidth * ratio;
+          const height = domImage.naturalHeight * ratio;
+          const x = node.x + (node.w - width) / 2;
+          const y = node.y + (node.h - height) / 2;
+          ctx.drawImage(domImage, x, y, width, height);
+        }
+        ctx.restore();
+        return;
+      }
+      if (node.type !== 'text') {
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, .14)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
+        drawNodeShape(ctx, node);
+        ctx.fillStyle = node.fill;
+        ctx.fill();
+        ctx.restore();
+
+        drawNodeShape(ctx, node);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = node.border;
+        ctx.stroke();
+      }
+      drawRichText(ctx, node);
+      ctx.restore();
+    }
+
+    function renderToCanvas(options = {}) {
+      finishInlineEdit(true);
+      const theme = themes[currentTheme] || themes.fresh;
+      const scale = options.scale || 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = CANVAS_WIDTH * scale;
+      canvas.height = CANVAS_HEIGHT * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+      const renderNodes = options.nodes || nodes;
+      const renderLinks = options.links || links;
+
+      const includeBackground = options.includeBackground !== false;
+
+      if (includeBackground && currentBackground !== 'transparent') {
+        ctx.fillStyle = theme.canvas;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      if (includeBackground && currentBackground === 'grid') {
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 24) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= canvas.height; y += 24) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+      }
+
+      renderLinks.forEach(link => {
+        const from = getNode(link.from);
+        const to = getNode(link.to);
+        if (!from || !to) return;
+        const points = getLinkPoints(link);
+        const color = link.color || currentLineColor || theme.line;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = normalizeLineWidth(link.width ?? currentLineWidth);
+        ctx.setLineDash(dashForStyle(link.style || currentLineStyle).split(' ').filter(Boolean).map(Number));
+        ctx.beginPath();
+        points.forEach((point, index) => {
+          if (index === 0) ctx.moveTo(point.x, point.y);
+          else ctx.lineTo(point.x, point.y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const last = points[points.length - 1];
+        const prev = points[points.length - 2];
+        const arrow = normalizeArrowStyle(link.arrowStyle || currentArrowStyle);
+        if (arrow === 'end' || arrow === 'both') drawArrow(ctx, prev.x, prev.y, last.x, last.y, color, ctx.lineWidth);
+        if (arrow === 'both') {
+          const first = points[0];
+          const next = points[1];
+          drawArrow(ctx, next.x, next.y, first.x, first.y, color, ctx.lineWidth);
+        }
+      });
+
+      renderNodes.forEach(node => drawRotatedNode(ctx, node));
+
+      return canvas;
+    }
+
+    function cropCanvas(source, bounds) {
+      const padding = 24;
+      const scale = source.width / CANVAS_WIDTH;
+      const x = Math.max(0, Math.floor((bounds.x - padding) * scale));
+      const y = Math.max(0, Math.floor((bounds.y - padding) * scale));
+      const w = Math.min(source.width - x, Math.ceil((bounds.w + padding * 2) * scale));
+      const h = Math.min(source.height - y, Math.ceil((bounds.h + padding * 2) * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, w);
+      canvas.height = Math.max(1, h);
+      canvas.getContext('2d').drawImage(source, x, y, w, h, 0, 0, w, h);
+      return canvas;
+    }
+
+    function selectionBounds() {
+      if (selectAllMode || selectedIds.length > 1 || (!selectedId && !selectedLinkId)) {
+        return contentBounds(nodes, links);
+      }
+      const node = getNode(selectedId);
+      if (node) return getNodeVisualBounds(node);
+      const link = getLink(selectedLinkId);
+      if (!link) return null;
+      const from = getNode(link.from);
+      const to = getNode(link.to);
+      if (!from || !to) return null;
+      const points = getLinkPoints(link);
+      const xs = points.map(point => point.x);
+      const ys = points.map(point => point.y);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      return { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+    }
+
+    function contentBounds(targetNodes = nodes, targetLinks = links) {
+      const boxes = [];
+      targetNodes.forEach(node => boxes.push(getNodeVisualBounds(node)));
+      targetLinks.forEach(link => {
+        const points = getLinkPoints(link);
+        if (!points.length) return;
+        const xs = points.map(point => point.x);
+        const ys = points.map(point => point.y);
+        const minX = Math.min(...xs);
+        const minY = Math.min(...ys);
+        boxes.push({ x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY });
+      });
+      if (!boxes.length) return { x: 0, y: 0, w: 1, h: 1 };
+      const minX = Math.min(...boxes.map(box => box.x));
+      const minY = Math.min(...boxes.map(box => box.y));
+      const maxX = Math.max(...boxes.map(box => box.x + box.w));
+      const maxY = Math.max(...boxes.map(box => box.y + box.h));
+      return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+    }
+
+    function getSelectedExportTargets() {
+      if (selectAllMode) return { nodes: nodes.slice(), links: links.slice() };
+
+      if (selectedLinkId) {
+        const link = getLink(selectedLinkId);
+        return { nodes: [], links: link ? [link] : [] };
+      }
+
+      const ids = selectedIds.length ? selectedIds : (selectedId ? [selectedId] : []);
+      const idSet = new Set(ids);
+      const targetNodes = nodes.filter(node => idSet.has(node.id));
+      const targetLinks = links.filter(link => idSet.has(link.from) && idSet.has(link.to));
+      return { nodes: targetNodes, links: targetLinks };
+    }
+
+    function getExportCanvas(scale = 1) {
+      const range = exportRange?.value || 'content';
+      if (range === 'canvas') {
+        return renderToCanvas({ scale, includeBackground: true });
+      }
+
+      const targets = range === 'selection'
+        ? getSelectedExportTargets()
+        : { nodes: nodes.slice(), links: links.slice() };
+
+      if (range === 'selection' && !targets.nodes.length && !targets.links.length) {
+        alert('请先选择要导出的模块或连线。');
+        return null;
+      }
+
+      const source = renderToCanvas({
+        nodes: targets.nodes,
+        links: targets.links,
+        scale,
+        includeBackground: true
+      });
+      return cropCanvas(source, contentBounds(targets.nodes, targets.links));
+    }
+
+    function exportPng() {
+      const canvas = getExportCanvas(1);
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = '流程图.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function pdfEscape(value) {
+      return String(value).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    }
+
+    function buildSingleImagePdf(jpegDataUrl, imageWidth, imageHeight) {
+      const binary = atob(jpegDataUrl.split(',')[1]);
+      const imageBytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) imageBytes[i] = binary.charCodeAt(i);
+
+      const pageMaxWidth = 841.89;
+      const pageMaxHeight = 595.28;
+      const margin = 24;
+      const scale = Math.min((pageMaxWidth - margin * 2) / imageWidth, (pageMaxHeight - margin * 2) / imageHeight);
+      const drawWidth = imageWidth * scale;
+      const drawHeight = imageHeight * scale;
+      const pageWidth = drawWidth + margin * 2;
+      const pageHeight = drawHeight + margin * 2;
+      const x = margin;
+      const y = margin;
+
+      const encoder = new TextEncoder();
+      const parts = [];
+      const offsets = [0];
+      let length = 0;
+
+      function add(value) {
+        const bytes = typeof value === 'string' ? encoder.encode(value) : value;
+        parts.push(bytes);
+        length += bytes.length;
+      }
+
+      function addObject(id, body) {
+        offsets[id] = length;
+        add(`${id} 0 obj\n${body}\nendobj\n`);
+      }
+
+      const content = `q\n${drawWidth.toFixed(2)} 0 0 ${drawHeight.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm\n/Im1 Do\nQ\n`;
+      add('%PDF-1.4\n');
+      addObject(1, '<< /Type /Catalog /Pages 2 0 R >>');
+      addObject(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      addObject(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth.toFixed(2)} ${pageHeight.toFixed(2)}] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>`);
+      offsets[4] = length;
+      add(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imageWidth} /Height ${imageHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);
+      add(imageBytes);
+      add('\nendstream\nendobj\n');
+      addObject(5, `<< /Length ${encoder.encode(content).length} >>\nstream\n${content}endstream`);
+      offsets[6] = length;
+      addObject(6, `<< /Title (${pdfEscape('流程图')}) /Producer (${pdfEscape('流程图编辑器')}) >>`);
+
+      const xref = length;
+      add(`xref\n0 7\n0000000000 65535 f \n`);
+      for (let id = 1; id <= 6; id++) {
+        add(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+      }
+      add(`trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF`);
+      return new Blob(parts, { type: 'application/pdf' });
+    }
+
+    function exportPdf() {
+      const output = getExportCanvas(2);
+      if (!output) return;
+      const jpegDataUrl = output.toDataURL('image/jpeg', 0.92);
+      const pdfBlob = buildSingleImagePdf(jpegDataUrl, output.width, output.height);
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.download = '流程图.pdf';
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function copySelection() {
+      const selectedNode = getNode(selectedId);
+      const selectedLink = getLink(selectedLinkId);
+      const targetNodes = selectedIds.length > 1 ? nodes.filter(node => selectedIds.includes(node.id)) : selectedNode && !selectAllMode ? [selectedNode] : nodes;
+      const targetLinks = selectedLink && !selectAllMode ? [selectedLink] : selectedNode && !selectAllMode && selectedIds.length <= 1 ? [] : links;
+      const canvas = renderToCanvas({
+        nodes: targetNodes,
+        links: targetLinks,
+        scale: 3,
+        includeBackground: false
+      });
+      const bounds = contentBounds(targetNodes, targetLinks);
+      const output = cropCanvas(canvas, bounds);
+      const dataUrl = output.toDataURL('image/png');
+
+      if (!navigator.clipboard || !window.ClipboardItem) {
+        fallbackCopyImage(dataUrl);
+        return;
+      }
+      output.toBlob(async blob => {
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+          ]);
+        } catch {
+          fallbackCopyImage(dataUrl);
+        }
+      }, 'image/png');
+    }
+
+    function fallbackCopyImage(dataUrl) {
+      const box = document.createElement('div');
+      box.contentEditable = 'true';
+      box.style.position = 'fixed';
+      box.style.left = '-9999px';
+      box.innerHTML = `<img src="${dataUrl}" alt="流程图">`;
+      document.body.appendChild(box);
+      const range = document.createRange();
+      range.selectNodeContents(box);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.execCommand('copy');
+      selection.removeAllRanges();
+      box.remove();
+    }
+
+    addNodeBtn.addEventListener('click', () => addNode());
+    addTextBtn.addEventListener('click', () => addTextNode());
+    addPresetShapeBtn.addEventListener('click', () => addPresetShape());
+    duplicateNodeBtn.addEventListener('click', duplicateSelectedNodes);
+    formatBrushBtn.addEventListener('click', toggleFormatBrush);
+    if (undoBtn) undoBtn.addEventListener('click', undo);
+    if (redoBtn) redoBtn.addEventListener('click', redo);
+    if (fitContentBtn) fitContentBtn.addEventListener('click', fitContent);
+    zoomOutBtn.addEventListener('click', () => setCanvasZoom(canvasZoom - .1));
+    zoomInBtn.addEventListener('click', () => setCanvasZoom(canvasZoom + .1));
+    if (canvasLaserToggleBtn) canvasLaserToggleBtn.addEventListener('click', toggleCanvasLaserPointer);
+    if (presentationModeBtn) presentationModeBtn.addEventListener('click', enterPresentationMode);
+    if (presentationExitBtn) presentationExitBtn.addEventListener('click', exitPresentationMode);
+    if (laserToggleBtn) laserToggleBtn.addEventListener('click', toggleLaserPointer);
+    stageViewport.parentElement.addEventListener('pointermove', updateLaserPointer);
+    linkStartHandle.addEventListener('pointerdown', onLinkHandlePointerDown);
+    linkEndHandle.addEventListener('pointerdown', onLinkHandlePointerDown);
+
+    startConnectBtn.addEventListener('click', () => {
+      finishInlineEdit(true);
+      connectMode = !connectMode;
+      connectFrom = null;
+      startConnectBtn.classList.toggle('primary', connectMode);
+      renderAllNodes();
+      updateModeLabel();
+    });
+
+    deleteNodeBtn.addEventListener('click', () => {
+      if (!nodes.length && !links.length) return;
+      if (!confirm('将删除画布内所有模块和连线，确定继续吗？')) return;
+      saveState();
+      clearCanvas();
+    });
+
+    exportPngBtn.addEventListener('click', exportPng);
+    exportPdfBtn.addEventListener('click', exportPdf);
+    stageViewport.parentElement.addEventListener('wheel', event => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      setCanvasZoom(canvasZoom + (event.deltaY < 0 ? .1 : -.1), { x: event.clientX, y: event.clientY });
+    }, { passive: false });
+    stage.addEventListener('contextmenu', event => {
+      if (formatBrush) {
+        event.preventDefault();
+        cancelFormatBrush();
+        return;
+      }
+      if (!connectMode) return;
+      event.preventDefault();
+      connectMode = false;
+      connectFrom = null;
+      startConnectBtn.classList.remove('primary');
+      renderAllNodes();
+      updateModeLabel();
+    });
+    stage.addEventListener('click', () => {
+      if (!connectMode) {
+        selectedLinkId = null;
+        selectedIds = [];
+        selectNode(null);
+        hideLinkHandles();
+      }
+    });
+
+    nodeText.addEventListener('input', () => {
+      if (selectedIds.length > 1) return;
+      const node = getNode(selectedId);
+      if (!node) return;
+      node.text = nodeText.value;
+      renderNode(node);
+      preview.innerHTML = renderLabel(node.text);
+      schedulePersist();
+    });
+    nodeText.addEventListener('select', rememberTextSelection);
+    nodeText.addEventListener('keyup', rememberTextSelection);
+    nodeText.addEventListener('mouseup', rememberTextSelection);
+    nodeText.addEventListener('focus', saveState);
+
+    fillColor.addEventListener('input', () => updateSelectedNodes({ fill: fillColor.value }));
+    borderColor.addEventListener('input', () => updateSelectedNodes({ border: borderColor.value }));
+    nodeWidth.addEventListener('input', () => updateSelectedNodes({ w: Number(nodeWidth.value) || 80 }));
+    nodeHeight.addEventListener('input', () => updateSelectedNodes({ h: Number(nodeHeight.value) || 44 }));
+    fontSize.addEventListener('input', () => updateSelectedNodes({ fontSize: Number(fontSize.value) || 25 }));
+    fontBold.addEventListener('change', () => updateSelectedNodes({ bold: fontBold.value === 'bold' }));
+    fontFamily.addEventListener('change', () => updateSelectedNodes({ fontFamily: fontFamily.value || 'Microsoft YaHei' }));
+    textColor.addEventListener('input', () => updateSelectedNodes({ textColor: textColor.value }));
+    objectType.addEventListener('change', () => updateSelectedNodes({ type: objectType.value }));
+    shape.addEventListener('change', () => {
+      const value = shape.value;
+      if (['diamond', 'circle', 'parallelogram', 'hexagon', 'terminator', 'document'].includes(value)) {
+        updateSelectedNodes({ type: 'shape', shapeType: value });
+      } else {
+        updateSelectedNodes({ shapeType: 'roundRect', radius: Number(value) });
+      }
+    });
+    applyBatchFontBtn.addEventListener('click', applyBatchFontSize);
+    applyBatchSizeBtn.addEventListener('click', applyBatchModuleSize);
+    lineColor.addEventListener('input', () => {
+      const link = getLink(selectedLinkId);
+      if (link) {
+        saveState();
+        link.color = lineColor.value;
+        updateLinks();
+        updateLinkHandles();
+      } else {
+        currentLineColor = lineColor.value;
+      }
+    });
+    lineStyle.addEventListener('change', () => {
+      const link = getLink(selectedLinkId);
+      if (link) {
+        saveState();
+        link.style = lineStyle.value;
+        updateLinks();
+        updateLinkHandles();
+      } else {
+        currentLineStyle = lineStyle.value;
+      }
+    });
+    if (arrowStyle) arrowStyle.addEventListener('change', () => {
+      const link = getLink(selectedLinkId);
+      if (link) {
+        saveState();
+        link.arrowStyle = normalizeArrowStyle(arrowStyle.value);
+        updateLinks();
+        updateLinkHandles();
+        syncLinePanel();
+      } else {
+        currentArrowStyle = normalizeArrowStyle(arrowStyle.value);
+      }
+      schedulePersist();
+    });
+    if (lineWidth) lineWidth.addEventListener('input', () => {
+      const width = normalizeLineWidth(lineWidth.value);
+      const link = getLink(selectedLinkId);
+      if (link) {
+        saveState();
+        link.width = width;
+        updateLinks();
+        updateLinkHandles();
+      } else {
+        currentLineWidth = width;
+      }
+    });
+    applyLineStyleBtn.addEventListener('click', () => {
+      saveState();
+      currentLineColor = lineColor.value;
+      currentLineStyle = lineStyle.value;
+      currentArrowStyle = normalizeArrowStyle(arrowStyle?.value ?? currentArrowStyle);
+      currentLineWidth = normalizeLineWidth(lineWidth?.value ?? currentLineWidth);
+      links.forEach(link => {
+        link.color = currentLineColor;
+        link.style = currentLineStyle;
+        link.arrowStyle = currentArrowStyle;
+        link.width = currentLineWidth;
+      });
+      updateLinks();
+      updateLinkHandles();
+    });
+    if (panelLineColor) panelLineColor.addEventListener('input', () => {
+      lineColor.value = panelLineColor.value;
+      lineColor.dispatchEvent(new Event('input'));
+    });
+    if (panelLineStyle) panelLineStyle.addEventListener('change', () => {
+      lineStyle.value = panelLineStyle.value;
+      lineStyle.dispatchEvent(new Event('change'));
+    });
+    if (panelLineWidth) panelLineWidth.addEventListener('input', () => {
+      lineWidth.value = panelLineWidth.value;
+      lineWidth.dispatchEvent(new Event('input'));
+    });
+    if (panelArrowStyle) panelArrowStyle.addEventListener('change', () => {
+      arrowStyle.value = panelArrowStyle.value;
+      arrowStyle.dispatchEvent(new Event('change'));
+    });
+    function updateNodeRotation(deg) {
+      const val = Math.max(-180, Math.min(180, Number(deg) || 0));
+      nodeRotation.value = val;
+      nodeRotationValue.value = val;
+      updateSelectedNodes({ rotation: val });
+    }
+    function rotateSelectedBy(delta) {
+      const node = getNode(selectedId);
+      const base = node ? Number(node.rotation) || 0 : Number(nodeRotationValue.value) || 0;
+      updateNodeRotation(base + delta);
+    }
+    nodeRotation.addEventListener('input', () => updateNodeRotation(nodeRotation.value));
+    nodeRotationValue.addEventListener('input', () => updateNodeRotation(nodeRotationValue.value));
+    if (rotateLeftBtn) rotateLeftBtn.addEventListener('click', () => rotateSelectedBy(-90));
+    if (rotateResetBtn) rotateResetBtn.addEventListener('click', () => updateNodeRotation(0));
+    if (rotateRightBtn) rotateRightBtn.addEventListener('click', () => rotateSelectedBy(90));
+
+    if (alignAllModulesBtn) alignAllModulesBtn.addEventListener('click', alignAllModules);
+    boldTextBtn.addEventListener('mousedown', event => {
+      event.preventDefault();
+      toggleBoldSelection();
+    });
+    subBtn.addEventListener('mousedown', event => {
+      event.preventDefault();
+      wrapSelection('sub');
+    });
+    supBtn.addEventListener('mousedown', event => {
+      event.preventDefault();
+      wrapSelection('sup');
+    });
+    autoFormula.addEventListener('click', () => {
+      nodeText.value = autoSubscriptFormula(nodeText.value);
+      nodeText.dispatchEvent(new Event('input'));
+    });
+    if (buildFlowBtn) buildFlowBtn.addEventListener('click', () => buildFlow({ append: false }));
+    if (appendFlowBtn) appendFlowBtn.addEventListener('click', () => buildFlow({ append: true }));
+    if (saveDictionaryBtn) saveDictionaryBtn.addEventListener('click', saveCustomDictionary);
+    if (clearDictionaryBtn) clearDictionaryBtn.addEventListener('click', clearCustomDictionary);
+    if (customDictionary) customDictionary.addEventListener('blur', saveCustomDictionary);
+    backgroundMode.addEventListener('change', () => {
+      saveState();
+      currentBackground = backgroundMode.value;
+      applyBackground();
+    });
+    themeSelect.addEventListener('change', () => {
+      saveState();
+      currentTheme = themeSelect.value;
+      applyBackground();
+      updateLinks();
+    });
+    applyThemeBtn.addEventListener('click', () => {
+      saveState();
+      currentTheme = themeSelect.value;
+      applyBackground();
+      applyThemeToNodes();
+    });
+    window.addEventListener('keydown', event => {
+      const target = event.target;
+      const isTyping = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+      if (event.key === 'Escape' && presentationMode) {
+        event.preventDefault();
+        exitPresentationMode();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey && !isTyping) {
+        event.preventDefault();
+        undo();
+      }
+      if ((event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === 'y' || (event.key.toLowerCase() === 'z' && event.shiftKey)) && !isTyping) {
+        event.preventDefault();
+        redo();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c' && !isTyping) {
+        event.preventDefault();
+        copySelection();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd' && !isTyping) {
+        event.preventDefault();
+        duplicateSelectedNodes();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a' && !isTyping) {
+        event.preventDefault();
+        selectAllObjects();
+      }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !isTyping) {
+        event.preventDefault();
+        deleteSelection();
+      }
+    });
+
+    applyBackground();
+    applyCanvasZoom();
+    if (!loadPersistedState()) {
+      saveState();
+    }
+    updateHistoryControls();
+    const TEMPLATES_KEY = 'flowchart-editor-templates';
+    const embeddedTemplatesEl = document.getElementById('embeddedTemplatesData');
+    let embeddedTemplatesStore = parseTemplateStore(embeddedTemplatesEl?.textContent || '{}');
+
+    function notify(message) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(message);
+      } else {
+        console.info(message);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function isTextInputLike(target) {
+      return Boolean(target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable));
+    }
+
+    function parseTemplateStore(raw) {
+      try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw || '{}') : raw;
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function mergeTemplateStores(primary, secondary) {
+      const merged = { ...secondary };
+      Object.entries(primary || {}).forEach(([name, item]) => {
+        const current = merged[name];
+        if (!current || (item?.time || 0) >= (current?.time || 0)) {
+          merged[name] = item;
+        }
+      });
+      return merged;
+    }
+
+    function updateEmbeddedTemplateTag() {
+      if (embeddedTemplatesEl) {
+        embeddedTemplatesEl.textContent = JSON.stringify(embeddedTemplatesStore, null, 2);
+      }
+    }
+
+    function syncLegacyTemplateCache(templates) {
+      try {
+        localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+      } catch {
+      }
+    }
+
+    function serializeEmbeddedTemplates(templates) {
+      return JSON.stringify(templates, null, 2).replace(/<\//g, '<\\/');
+    }
+
+    function exportPortableHtmlWithTemplates() {
+      const html = sourceHtmlTemplate.replace(
+        /<script type="application\/json" id="embeddedTemplatesData">[\s\S]*?<\/script>/,
+        `<script type="application/json" id="embeddedTemplatesData">${serializeEmbeddedTemplates(embeddedTemplatesStore)}<\/script>`
+      );
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const link = document.createElement('a');
+      const title = (document.title || '流程图编辑器').replace(/[\\/:*?"<>|]/g, '-');
+      link.download = `${title}-带模板.html`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    function getViewportPastePoint(width = 220, height = 120) {
+      const x = stageScroller.scrollLeft / canvasZoom + stageScroller.clientWidth / canvasZoom / 2 - width / 2;
+      const y = stageScroller.scrollTop / canvasZoom + stageScroller.clientHeight / canvasZoom / 2 - height / 2;
+      return {
+        x: Math.max(0, Math.min(CANVAS_WIDTH - width, Math.round(x))),
+        y: Math.max(0, Math.min(CANVAS_HEIGHT - height, Math.round(y)))
+      };
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('读取图片失败'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function measureImage(src) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve({ width: image.naturalWidth || image.width, height: image.naturalHeight || image.height });
+        image.onerror = () => reject(new Error('图片加载失败'));
+        image.src = src;
+      });
+    }
+
+    async function pasteImageFile(file) {
+      const src = await readFileAsDataUrl(file);
+      const size = await measureImage(src);
+      const maxWidth = 420;
+      const maxHeight = 320;
+      const scale = Math.min(maxWidth / size.width, maxHeight / size.height, 1);
+      const width = Math.max(80, Math.round(size.width * scale));
+      const height = Math.max(60, Math.round(size.height * scale));
+      const point = getViewportPastePoint(width, height);
+      addImageNode({ imageSrc: src, x: point.x, y: point.y, w: width, h: height });
+      schedulePersist();
+    }
+
+    function pastePlainText(text) {
+      const value = String(text || '').replace(/\r\n/g, '\n').trim();
+      if (!value) return;
+      const lines = value.split('\n');
+      const width = Math.min(480, Math.max(180, lines.reduce((max, line) => Math.max(max, line.length), 0) * 16 + 40));
+      const height = Math.min(320, Math.max(58, lines.length * 34 + 24));
+      const point = getViewportPastePoint(width, height);
+      addTextNodeAt(value, point);
+      schedulePersist();
+    }
+
+    function readTemplates() {
+      const legacy = parseTemplateStore(localStorage.getItem(TEMPLATES_KEY) || '{}');
+      return mergeTemplateStores(legacy, embeddedTemplatesStore);
+    }
+
+    function writeTemplates(templates) {
+      embeddedTemplatesStore = parseTemplateStore(templates);
+      updateEmbeddedTemplateTag();
+      syncLegacyTemplateCache(embeddedTemplatesStore);
+    }
+
+    function saveTemplate(name) {
+      const trimmed = String(name || '').trim();
+      if (!trimmed) {
+        notify('请输入模板名称');
+        return false;
+      }
+      try {
+        const templates = readTemplates();
+        templates[trimmed] = { name: trimmed, data: snapshotState(), time: Date.now() };
+        writeTemplates(templates);
+        persistState();
+        notify('模板已保存: ' + trimmed);
+        exportPortableHtmlWithTemplates();
+        notify('已同时导出带模板的新 HTML 文件，复制这个新文件即可继续使用模板');
+        return true;
+      } catch (e) {
+        notify('保存失败: ' + e.message);
+        return false;
+      }
+    }
+
+    function listTemplates() {
+      return Object.values(readTemplates())
+        .filter(item => item && item.name)
+        .sort((a, b) => (b.time || 0) - (a.time || 0));
+    }
+
+    function deleteTemplate(name) {
+      try {
+        const templates = readTemplates();
+        delete templates[name];
+        writeTemplates(templates);
+        notify('模板已删除: ' + name);
+        exportPortableHtmlWithTemplates();
+        notify('已导出更新后的 HTML 文件，替换旧文件后复制到别处也能继续使用');
+      } catch (e) {
+        notify('删除失败: ' + e.message);
+      }
+    }
+
+    function loadTemplate(name) {
+      try {
+        const templates = readTemplates();
+        const tmpl = templates[name];
+        if (!tmpl) {
+          notify('模板不存在');
+          return false;
+        }
+        restoreState(tmpl.data ?? tmpl);
+        undoStack = [snapshotState()];
+        redoStack = [];
+        updateHistoryControls();
+        persistState();
+        notify('已加载模板: ' + name);
+        return true;
+      } catch (e) {
+        notify('加载失败: ' + e.message);
+        return false;
+      }
+    }
+
+    function formatTemplateTime(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function renderTemplateList() {
+      const list = document.getElementById('templateList');
+      const empty = document.getElementById('templateEmpty');
+      const items = listTemplates();
+      if (!items.length) {
+        list.innerHTML = '';
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      list.innerHTML = items.map(t => {
+        const date = formatTemplateTime(t.time);
+        const safeName = escapeHtml(t.name);
+        const encodedName = encodeURIComponent(t.name);
+        return '<li data-template-name="' + encodedName + '">' +
+          '<div><span class="tmpl-name">' + safeName + '</span><span class="tmpl-time">' + date + '</span></div>' +
+          '<div class="tmpl-actions"><button class="danger" data-template-delete="' + encodedName + '">删除</button></div>' +
+          '</li>';
+      }).join('');
+      list.querySelectorAll('[data-template-name]').forEach(item => {
+        item.addEventListener('click', () => {
+          loadTemplate(decodeURIComponent(item.dataset.templateName));
+          document.getElementById('templateModal').hidden = true;
+        });
+      });
+      list.querySelectorAll('[data-template-delete]').forEach(button => {
+        button.addEventListener('click', event => {
+          event.stopPropagation();
+          deleteTemplate(decodeURIComponent(button.dataset.templateDelete));
+          renderTemplateList();
+        });
+      });
+    }
+
+    function openSaveTemplate() {
+      document.getElementById('templateModalTitle').textContent = '保存模板';
+      document.getElementById('templateSaveSection').hidden = false;
+      document.getElementById('templateLoadSection').hidden = true;
+      document.getElementById('templateNameInput').value = '';
+      document.getElementById('templateModal').hidden = false;
+      document.getElementById('templateNameInput').focus();
+    }
+
+    function openLoadTemplate() {
+      document.getElementById('templateModalTitle').textContent = '加载模板';
+      document.getElementById('templateSaveSection').hidden = true;
+      document.getElementById('templateLoadSection').hidden = false;
+      document.getElementById('templateModal').hidden = false;
+      renderTemplateList();
+    }
+
+    document.getElementById('saveTemplateBtn').addEventListener('click', openSaveTemplate);
+    document.getElementById('loadTemplateBtn').addEventListener('click', openLoadTemplate);
+    document.getElementById('templateConfirmSave').addEventListener('click', () => {
+      const name = document.getElementById('templateNameInput').value;
+      if (saveTemplate(name)) document.getElementById('templateModal').hidden = true;
+    });
+    document.getElementById('templateCancelSave').addEventListener('click', () => { document.getElementById('templateModal').hidden = true; });
+    document.getElementById('templateCloseLoad').addEventListener('click', () => { document.getElementById('templateModal').hidden = true; });
+    document.getElementById('templateModalClose').addEventListener('click', () => { document.getElementById('templateModal').hidden = true; });
+    document.getElementById('templateNameInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('templateConfirmSave').click();
+    });
+    document.getElementById('templateModal').addEventListener('click', e => {
+      if (e.target === e.currentTarget) e.currentTarget.hidden = true;
+    });
+
+    document.addEventListener('paste', async event => {
+      if (isTextInputLike(event.target) || editingNodeId) return;
+      const clipboard = event.clipboardData;
+      if (!clipboard) return;
+
+      const imageItem = [...clipboard.items].find(item => item.type && item.type.startsWith('image/'));
+      if (imageItem) {
+        const file = imageItem.getAsFile();
+        if (!file) return;
+        event.preventDefault();
+        try {
+          await pasteImageFile(file);
+          notify('图片已粘贴到画布');
+        } catch (error) {
+          notify('图片粘贴失败: ' + error.message);
+        }
+        return;
+      }
+
+      const text = clipboard.getData('text/plain');
+      if (text && text.trim()) {
+        event.preventDefault();
+        pastePlainText(text);
+        notify('文字已粘贴到画布');
+      }
+    });
+
+    window.addEventListener('beforeunload', persistState);
+    window.addEventListener('resize', () => {
+      if (presentationMode) fitCanvasForPresentation();
+    });
+  </script>
+  <script>
+    (() => {
+      const ux = {
+        toastTimer: null,
+        tooltipTimer: null,
+        tooltipTarget: null,
+        selection: null,
+        suppressClick: false,
+        saveHintTimer: null
+      };
+
+      const stageWrap = stageViewport.parentElement;
+      const toast = document.createElement('div');
+      toast.className = 'ux-toast';
+      document.body.appendChild(toast);
+
+      const tooltip = document.createElement('div');
+      tooltip.className = 'ux-tooltip';
+      document.body.appendChild(tooltip);
+
+      const contextMenu = document.createElement('div');
+      contextMenu.className = 'ux-context-menu';
+      contextMenu.innerHTML = `
+        <button type="button" data-action="edit">编辑文字</button>
+        <button type="button" data-action="duplicate">复制节点</button>
+        <button type="button" data-action="copy">复制为图片</button>
+        <button type="button" class="danger" data-action="delete">删除</button>
+      `;
+      document.body.appendChild(contextMenu);
+
+      const selectBox = document.createElement('div');
+      selectBox.className = 'ux-select-box';
+      stage.appendChild(selectBox);
+
+      const emptyGuide = document.createElement('div');
+      emptyGuide.className = 'ux-empty-guide';
+      emptyGuide.innerHTML = '<strong>从这里开始绘制流程图</strong>点击“添加模块”，或按 N 新建模块；Shift 拖动空白处可框选多个节点。';
+      stage.appendChild(emptyGuide);
+
+      const keyHelp = document.createElement('div');
+      keyHelp.className = 'ux-key-help';
+      keyHelp.innerHTML = `
+        <h3>快捷键</h3>
+        <dl>
+          <dt>N</dt><dd>添加模块</dd>
+          <dt>T</dt><dd>添加文本</dd>
+          <dt>L</dt><dd>切换连线模式</dd>
+          <dt>F</dt><dd>格式刷</dd>
+          <dt>Ctrl / ⌘ + S</dt><dd>手动保存</dd>
+          <dt>Ctrl / ⌘ + 0</dt><dd>缩放还原</dd>
+          <dt>Shift + 拖动</dt><dd>框选节点</dd>
+          <dt>?</dt><dd>显示或隐藏本面板</dd>
+        </dl>
+      `;
+      document.body.appendChild(keyHelp);
+
+      const guideX = document.createElement('div');
+      guideX.className = 'ux-align-line vertical';
+      const guideY = document.createElement('div');
+      guideY.className = 'ux-align-line horizontal';
+      stage.append(guideX, guideY);
+
+      function showToast(message) {
+        clearTimeout(ux.toastTimer);
+        toast.textContent = message;
+        toast.classList.add('show');
+        ux.toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+      }
+      window.showToast = showToast;
+
+      function hideContextMenu() {
+        contextMenu.classList.remove('open');
+      }
+
+      function clampMenu(x, y) {
+        const margin = 8;
+        const rect = contextMenu.getBoundingClientRect();
+        return {
+          x: Math.min(x, window.innerWidth - rect.width - margin),
+          y: Math.min(y, window.innerHeight - rect.height - margin)
+        };
+      }
+
+      function getNodeFromEvent(event) {
+        const el = event.target.closest?.('.node');
+        if (!el) return null;
+        const id = Number(el.dataset.nodeId);
+        return getNode(id) ? { el, id } : null;
+      }
+
+      function updateEmptyGuide() {
+        emptyGuide.hidden = nodes.length > 0;
+      }
+
+      function markSavingSoon() {
+        clearTimeout(ux.saveHintTimer);
+        ux.saveHintTimer = setTimeout(() => {
+          showToast('已自动保存');
+        }, 260);
+      }
+
+      function getStagePoint(event) {
+        const rect = stage.getBoundingClientRect();
+        return {
+          x: (event.clientX - rect.left) / canvasZoom,
+          y: (event.clientY - rect.top) / canvasZoom
+        };
+      }
+
+      function getSelectionRect(a, b) {
+        const left = Math.min(a.x, b.x);
+        const top = Math.min(a.y, b.y);
+        return {
+          left,
+          top,
+          width: Math.abs(a.x - b.x),
+          height: Math.abs(a.y - b.y),
+          right: Math.max(a.x, b.x),
+          bottom: Math.max(a.y, b.y)
+        };
+      }
+
+      function drawSelectionBox(rect) {
+        selectBox.style.display = 'block';
+        selectBox.style.left = `${rect.left}px`;
+        selectBox.style.top = `${rect.top}px`;
+        selectBox.style.width = `${rect.width}px`;
+        selectBox.style.height = `${rect.height}px`;
+      }
+
+      function hideSelectionBox() {
+        selectBox.style.display = 'none';
+      }
+
+      function applyBoxSelection(rect) {
+        selectedIds = nodes
+          .filter(node => (
+            node.x < rect.right &&
+            node.x + node.w > rect.left &&
+            node.y < rect.bottom &&
+            node.y + node.h > rect.top
+          ))
+          .map(node => node.id);
+        selectedId = selectedIds[selectedIds.length - 1] ?? null;
+        selectedLinkId = null;
+        selectAllMode = false;
+        renderAllNodes();
+        updateLinks();
+        syncPanel();
+        hideLinkHandles();
+        if (!selectedIds.length) showToast('未框选到节点');
+      }
+
+      function hideAlignHints() {
+        guideX.style.display = 'none';
+        guideY.style.display = 'none';
+      }
+
+      function updateAlignHints() {
+        if (!dragState) {
+          hideAlignHints();
+          return;
+        }
+        const moving = dragState.group.map(item => getNode(item.id)).filter(Boolean);
+        if (!moving.length) {
+          hideAlignHints();
+          return;
+        }
+        const movingIds = new Set(moving.map(node => node.id));
+        const anchors = nodes.filter(node => !movingIds.has(node.id));
+        const active = moving[0];
+        const activeCenterX = active.x + active.w / 2;
+        const activeCenterY = active.y + active.h / 2;
+        const tolerance = 5;
+        const hitX = anchors.find(node => Math.abs((node.x + node.w / 2) - activeCenterX) <= tolerance);
+        const hitY = anchors.find(node => Math.abs((node.y + node.h / 2) - activeCenterY) <= tolerance);
+
+        if (hitX) {
+          guideX.style.left = `${hitX.x + hitX.w / 2}px`;
+          guideX.style.display = 'block';
+        } else {
+          guideX.style.display = 'none';
+        }
+
+        if (hitY) {
+          guideY.style.top = `${hitY.y + hitY.h / 2}px`;
+          guideY.style.display = 'block';
+        } else {
+          guideY.style.display = 'none';
+        }
+      }
+
+      function ensureNodeTitles() {
+        document.querySelectorAll('.node').forEach(el => {
+          if (!el.dataset.uxTitle) {
+            el.dataset.uxTitle = '拖动移动，双击编辑，右键打开菜单';
+          }
+        });
+      }
+
+      document.querySelectorAll('button, select, input[type="color"]').forEach(el => {
+        if (!el.dataset.uxTitle && el.title) {
+          el.dataset.uxTitle = el.title;
+          el.removeAttribute('title');
+        }
+      });
+      addNodeBtn.dataset.uxTitle ||= '添加一个流程模块 (N)';
+      addTextBtn.dataset.uxTitle ||= '添加纯文本 (T)';
+      startConnectBtn.dataset.uxTitle ||= '切换连线模式 (L)';
+      duplicateNodeBtn.dataset.uxTitle ||= '复制当前选中节点 (Ctrl/⌘+D)';
+      formatBrushBtn.dataset.uxTitle ||= '复制样式并应用到其他节点 (F)';
+      zoomOutBtn.dataset.uxTitle ||= '缩小画布 (Ctrl/⌘+-)';
+      zoomInBtn.dataset.uxTitle ||= '放大画布 (Ctrl/⌘++)';
+      if (canvasLaserToggleBtn) canvasLaserToggleBtn.dataset.uxTitle ||= '打开或关闭画布激光笔';
+      if (presentationModeBtn) presentationModeBtn.dataset.uxTitle ||= '进入全屏讲解模式';
+      nodeText.placeholder = '例如：H2O、Fe3+、Ca(OH)2，可点击化学式角标自动整理';
+
+      document.addEventListener('mouseover', event => {
+        const target = event.target.closest?.('[data-ux-title]');
+        if (!target) return;
+        ux.tooltipTarget = target;
+        clearTimeout(ux.tooltipTimer);
+        ux.tooltipTimer = setTimeout(() => {
+          if (ux.tooltipTarget !== target) return;
+          const rect = target.getBoundingClientRect();
+          tooltip.textContent = target.dataset.uxTitle;
+          tooltip.style.left = `${Math.min(rect.left, window.innerWidth - 270)}px`;
+          tooltip.style.top = `${rect.bottom + 8}px`;
+          tooltip.classList.add('show');
+        }, 420);
+      });
+
+      document.addEventListener('mouseout', event => {
+        if (!event.target.closest?.('[data-ux-title]')) return;
+        ux.tooltipTarget = null;
+        clearTimeout(ux.tooltipTimer);
+        tooltip.classList.remove('show');
+      });
+
+      stage.addEventListener('contextmenu', event => {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        const target = getNodeFromEvent(event);
+        if (target) {
+          if (!selectedIds.includes(target.id)) selectNode(target.id);
+        }
+        contextMenu.dataset.nodeId = target?.id || '';
+        contextMenu.classList.add('open');
+        const point = clampMenu(event.clientX, event.clientY);
+        contextMenu.style.left = `${point.x}px`;
+        contextMenu.style.top = `${point.y}px`;
+      });
+
+      contextMenu.addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const action = button.dataset.action;
+        const id = Number(contextMenu.dataset.nodeId);
+        const el = document.querySelector(`[data-node-id="${id}"]`);
+        const node = getNode(id);
+        hideContextMenu();
+
+        if ((action === 'edit' || action === 'duplicate') && !node) {
+          showToast('请先选择一个节点');
+          return;
+        }
+        if (action === 'edit') {
+          selectNode(id);
+          startInlineEdit(el, node);
+        }
+        if (action === 'duplicate') {
+          duplicateSelectedNodes();
+          showToast('已复制节点');
+          updateEmptyGuide();
+        }
+        if (action === 'copy') {
+          copySelection();
+          showToast('已复制为图片');
+        }
+        if (action === 'delete') {
+          if (!node && !selectedLinkId && !selectedIds.length) {
+            showToast('没有可删除的对象');
+            return;
+          }
+          deleteSelection();
+          showToast('已删除');
+          updateEmptyGuide();
+        }
+      });
+
+      stage.addEventListener('pointerdown', event => {
+      if (!event.shiftKey || event.button !== 0 || event.target.closest('.node') || connectMode || editingNodeId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      hideContextMenu();
+        ux.selection = {
+          pointerId: event.pointerId,
+          start: getStagePoint(event),
+          current: getStagePoint(event),
+          active: false
+        };
+        try {
+          stage.setPointerCapture(event.pointerId);
+        } catch {
+        }
+      }, true);
+
+      stage.addEventListener('pointermove', event => {
+        updateAlignHints();
+        if (!ux.selection || ux.selection.pointerId !== event.pointerId) return;
+        event.preventDefault();
+        ux.selection.current = getStagePoint(event);
+        const rect = getSelectionRect(ux.selection.start, ux.selection.current);
+        ux.selection.active = rect.width > 4 || rect.height > 4;
+        drawSelectionBox(rect);
+      }, true);
+
+      stage.addEventListener('pointerup', event => {
+        hideAlignHints();
+        if (!ux.selection || ux.selection.pointerId !== event.pointerId) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = getSelectionRect(ux.selection.start, ux.selection.current);
+        hideSelectionBox();
+        if (ux.selection.active) {
+          applyBoxSelection(rect);
+          ux.suppressClick = true;
+        }
+        ux.selection = null;
+        if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+      }, true);
+
+      stage.addEventListener('click', event => {
+        if (!ux.suppressClick) return;
+        ux.suppressClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
+
+      window.addEventListener('keydown', event => {
+        const target = event.target;
+        const isTyping = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+        if (event.key === 'Escape') {
+          hideContextMenu();
+          keyHelp.classList.remove('open');
+          return;
+        }
+        if (event.key === '?' && !isTyping) {
+          event.preventDefault();
+          keyHelp.classList.toggle('open');
+          return;
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+          event.preventDefault();
+          persistState();
+          showToast('已保存到本机');
+          return;
+        }
+        if (isTyping) {
+          if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'f' && target === nodeText) {
+            event.preventDefault();
+            nodeText.value = autoSubscriptFormula(nodeText.value);
+            nodeText.dispatchEvent(new Event('input'));
+            showToast('已整理化学式角标');
+          }
+          return;
+        }
+        if (event.key.toLowerCase() === 'n') {
+          event.preventDefault();
+          addNode();
+          showToast('已添加模块');
+        }
+        if (event.key.toLowerCase() === 't') {
+          event.preventDefault();
+          addTextNode();
+          showToast('已添加文本');
+        }
+        if (event.key.toLowerCase() === 'l') {
+          event.preventDefault();
+          startConnectBtn.click();
+        }
+        if (event.key.toLowerCase() === 'f') {
+          event.preventDefault();
+          if (!selectedId) {
+            showToast('请先选择一个节点');
+          } else {
+            toggleFormatBrush();
+            showToast('格式刷已开启');
+          }
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key === '0') {
+          event.preventDefault();
+          setCanvasZoom(1);
+          showToast('缩放已还原');
+        }
+        if ((event.ctrlKey || event.metaKey) && (event.key === '=' || event.key === '+')) {
+          event.preventDefault();
+          setCanvasZoom(canvasZoom + .1);
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key === '-') {
+          event.preventDefault();
+          setCanvasZoom(canvasZoom - .1);
+        }
+      });
+
+      document.addEventListener('click', event => {
+        if (!contextMenu.contains(event.target)) hideContextMenu();
+      });
+      window.addEventListener('resize', hideContextMenu);
+      document.addEventListener('input', markSavingSoon, true);
+      document.addEventListener('change', markSavingSoon, true);
+      document.addEventListener('pointerup', () => {
+        ensureNodeTitles();
+        updateEmptyGuide();
+      }, true);
+      window.addEventListener('error', () => showToast('操作失败，请重试'));
+      window.addEventListener('unhandledrejection', () => showToast('操作失败，请重试'));
+
+      stage.addEventListener('pointerover', event => {
+        const target = event.target.closest?.('.node');
+        if (target && connectMode) target.classList.add('ux-magnet');
+      });
+      stage.addEventListener('pointerout', event => {
+        const target = event.target.closest?.('.node');
+        if (target) target.classList.remove('ux-magnet');
+      });
+
+      const observer = new MutationObserver(() => {
+        ensureNodeTitles();
+        updateEmptyGuide();
+      });
+      observer.observe(stage, { childList: true, subtree: false });
+      ensureNodeTitles();
+      updateEmptyGuide();
+    })();
+  </script>
+  </body>
+</html>
